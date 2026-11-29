@@ -72,6 +72,8 @@ flowchart TD
 
 ## Agent 执行流程
 
+### 总览
+
 ```mermaid
 flowchart TD
     Start(["收到用户消息"]) --> Session["解析用户，加载或创建会话"]
@@ -86,6 +88,7 @@ flowchart TD
     Model --> Decision{"模型是否请求调用工具？"}
     Decision -->|"否"| Answer["返回最终回答"]
     Decision -->|"是"| Tools["检查工具权限和参数，按规则校验并执行"]
+    Tools -.->|"按需调用记忆工具"| Memory["Agent Memory · 保存成功用法或检索历史用法"]
     Tools --> Feedback["将结果、错误或拒绝原因写回当前主题"]
     Feedback --> Limit{"是否达到工具循环上限？"}
     Limit -->|"否"| Context
@@ -96,7 +99,94 @@ flowchart TD
     Warning --> End
 ```
 
-查数时，模型可以先用 `schema_retrieve` 确认表、字段和关联关系，再用 `run_sql` 执行查询。Agent 会把工具结果和运行进度推送给前端，并把反馈交给模型，用于修正查询或生成回答。高置信度的解释类请求可以检索 Schema 和业务知识，SQL 执行会被拦截。[Agent 循环说明](docs/zh/components/agent-loop.md) · [意图解析与澄清续接](docs/zh/intent-clarification.md)
+### 查数与 SQL 修正
+
+示例问题「按月统计 2013 年各销售地区的订单数」。SQL 执行前会检查查询复杂度、语义等规则，并按配置应用行级过滤。模型收到拒绝原因或数据库错误后，可以改写 SQL 再提交。查询结果和运行进度会推送到前端。[Agent 循环说明](docs/zh/components/agent-loop.md)
+
+```mermaid
+flowchart TD
+    Query(["收到条件明确的查数请求"]) --> Context["组装当前主题历史、业务知识和可用工具"]
+    Context --> Model{"模型选择下一步"}
+    Model -->|"确认表、字段或关系"| Schema["schema_retrieve 检索 Schema"]
+    Model -->|"参考或保存工具用法"| Memory["检索历史用法，或把成功用法存入 Agent Memory"]
+    Model -->|"提交 SQL"| Check{"权限和 SQL 校验是否通过？"}
+    Model -->|"完成任务"| Answer(["返回回答，可附上查询结果摘要"])
+    Check -->|"通过"| Run["run_sql 执行查询"]
+    Check -->|"拒绝"| Feedback["将工具结果、错误或拒绝原因交给模型"]
+    Run -->|"执行成功"| Output["向前端返回查询结果，并保存 CSV"]
+    Run -->|"执行出错"| Feedback
+    Schema --> Feedback
+    Memory --> Feedback
+    Output --> Feedback
+    Feedback --> Limit{"达到工具循环上限？"}
+    Limit -->|"否"| Model
+    Limit -->|"是"| Stop(["停止循环并提示任务可能未完成"])
+```
+
+模型可以调用 `save_question_tool_args`，把值得复用的成功用法写入 Agent Memory，保存用户问题、工具名和调用参数。之后遇到相似问题时，可以调用 `search_saved_correct_tool_uses` 检索这些用法，作为本轮工具调用的参考。[Agent Memory 工具](docs/zh/components/memory.md#agent-memory-工具)
+
+### 条件不足与澄清续接
+
+如果用户问「返回两个查询共有的不同值」，Agent 会询问要比较的两个数据范围和字段。用户补充「左边是所有产品，右边是销售明细中的产品，比较 `productid`」后，Agent 将这些条件与原任务合起来处理。[意图解析与澄清续接](docs/zh/intent-clarification.md)
+
+```mermaid
+flowchart TD
+    Missing(["识别出请求缺少关键条件"]) --> Ask["保存待澄清任务，发出追问并结束本轮"]
+    Ask --> Reply["用户在同一会话、同一主题下回复"]
+    Reply --> Continue{"回复是否在补充原任务？"}
+    Continue -->|"否"| NewRequest(["按当前消息处理新的请求"])
+    Continue -->|"是"| Merge["将用户补充并入原任务"]
+    Merge --> Ready{"关键条件是否齐全？"}
+    Ready -->|"仍需补充"| Ask
+    Ready -->|"已经齐全"| Proceed(["按补全后的任务继续处理"])
+```
+
+### 指标或 SQL 解释
+
+示例问题「`SalesYTD` 字段是什么意思？」。意图解析高置信度地识别为解释请求、且信息足够时，模型可用的工具限于用户有权限调用的 `schema_retrieve`。已启用的业务知识检索仍可提供口径参考，执行层会拦截意外发起的 SQL 执行。[解释类请求说明](docs/zh/intent-clarification.md#解释类请求)
+
+```mermaid
+flowchart TD
+    Explain(["进入解释流程"]) --> Context["组装主题历史，补充可用的业务知识"]
+    Context --> Model{"模型需要确认表或字段吗？"}
+    Model -->|"需要且有权限"| Schema["调用 schema_retrieve 查找表结构"]
+    Schema --> Model
+    Model -->|"可以回答"| Answer(["解释指标口径或 SQL 含义"])
+```
+
+### 同一会话内切换主题
+
+例如，先问销售额，再发「换个话题，查库存积压」，随后可用「切回 #1」继续销售额问题。切回旧主题后，Agent 可以接着读取该主题的消息、工具结果和待澄清任务。
+
+```mermaid
+flowchart TD
+    Input(["收到主题导航消息"]) --> Mode{"用户要做什么？"}
+    Mode -->|"换个话题"| Create["创建并切换到新主题"]
+    Mode -->|"切回旧话题"| Match{"能否唯一匹配旧主题？"}
+    Match -->|"能"| Restore["恢复旧主题为当前主题"]
+    Match -->|"不能"| Choices(["提示选择编号或告知未找到主题"])
+    Create --> HasQuestion{"消息是否附带问题？"}
+    Restore --> HasQuestion
+    HasQuestion -->|"有"| Process(["按切换后的主题处理问题"])
+    HasQuestion -->|"没有"| Confirm(["确认切换并等待下一条消息"])
+```
+
+### Schema 管理命令
+
+在聊天框发送 `/init_schema`、`/schema_list` 或 `/schema_enrich` 时，相应工作流会接管本轮。`/schema_enrich` 可以通过专用服务调用模型来补充字段和表的说明。[内置工作流](docs/zh/components/workflow.md)
+
+```mermaid
+flowchart TD
+    Command(["命中 Schema 管理命令"]) --> Access{"用户属于 admin 组？"}
+    Access -->|"否"| Forbidden(["返回权限提示"])
+    Access -->|"是"| Action{"根据命令选择操作"}
+    Action -->|"/init_schema"| Sync["从 PostgreSQL 提取元数据并同步到 Schema Memory"]
+    Action -->|"/schema_list 或 /schema_detail"| Inspect["读取 Schema 列表或详情"]
+    Action -->|"/schema_enrich"| Enrich["调用 Schema 补全服务"]
+    Sync --> Result(["返回操作进度或结果，结束本轮"])
+    Inspect --> Result
+    Enrich --> Result
+```
 
 ## 环境与端口
 
