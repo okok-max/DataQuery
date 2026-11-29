@@ -190,7 +190,7 @@ flowchart TD
 
 ## 环境与端口
 
-本地演示需要 Python 3.10 或更高版本、`uv`、Node.js 和 npm。前端锁定的 Vite 要求 Node.js 20.19+（20.x）或 22.12+。数据服务需要 PostgreSQL、pgvector 和 Neo4j，模型服务的地址和密钥在 `.env` 中配置。手工导入 AdventureWorks 示例数据时还需要 `psql` 和 Ruby。
+本地演示需要 Python 3.10 或更高版本、`uv`、Node.js 和 npm。前端锁定的 Vite 要求 Node.js 20.19+（20.x）或 22.12+。数据服务需要 PostgreSQL、pgvector 和 Neo4j，可以用 [Docker Compose](#使用-docker-compose) 启动，也可以在宿主机安装。模型服务的地址和密钥在 `.env` 中配置。
 
 | 服务 | 本地默认地址或端口 | 用途 |
 | --- | --- | --- |
@@ -214,7 +214,7 @@ flowchart TD
    }
    ```
 
-2. 按下方的[数据初始化](#数据初始化)准备 PostgreSQL 和 Neo4j，并根据[配置说明](#配置说明)填写 `.env` 中的数据库连接和模型凭据。
+2. 根据[配置说明](#配置说明)填写 `.env` 中的数据库连接和模型凭据，再按[数据初始化](#数据初始化)准备数据库。使用 Docker Compose 时，启动前先在 `.env` 中填好初始密码。
 3. 启动演示。启动器先等待后端 `/health` 返回成功，再启动前端并打开浏览器。
 
    ```powershell
@@ -274,6 +274,63 @@ npm.cmd --prefix .\frontends\webcomponent run build
 
 ### 准备业务库、向量库和 Neo4j
 
+#### 使用 Docker Compose
+
+在运行 Docker Compose 的同一台机器上启动 DataQuery。PostgreSQL 容器使用已包含 pgvector 的镜像，Neo4j 容器使用社区版镜像。先从 `.env.example` 创建本地 `.env`，然后按下表填写连接设置。[pgvector 镜像](https://github.com/pgvector/pgvector#docker) · [Neo4j Docker 文档](https://neo4j.com/docs/operations-manual/current/docker/introduction/)
+
+| 连接 | `.env` 设置 |
+| --- | --- |
+| PostgreSQL 业务库 | `DATAQUERY_POSTGRES_HOST=127.0.0.1`、`DATAQUERY_POSTGRES_PORT=5432`、`DATAQUERY_POSTGRES_DATABASE=adventureworks`、`DATAQUERY_POSTGRES_USER=postgres`，并在 `DATAQUERY_POSTGRES_PASSWORD` 中设置自己的密码。 |
+| pgvector 向量库 | `MEM0_PGVECTOR_*` 和 `PGVECTOR_*` 都使用 `127.0.0.1:5432`，数据库名为 `mem0`，账号为 `postgres`，密码和 `DATAQUERY_POSTGRES_PASSWORD` 相同。 |
+| Neo4j | `NEO4J_URI=bolt://127.0.0.1:7687`、`NEO4J_USERNAME=neo4j`、`NEO4J_DATABASE=neo4j`，并在 `NEO4J_PASSWORD` 中设置至少 8 个字符的密码。 |
+
+将以下内容保存到仓库根目录的 `compose.yaml`。Compose 从 `.env` 读取初始密码，数据库文件保存在命名卷中。下面的端口映射允许宿主机上的 DataQuery 通过 `127.0.0.1` 连接。[Compose 环境变量](https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/) · [Docker 端口映射](https://docs.docker.com/engine/network/port-publishing/)
+
+```yaml
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${DATAQUERY_POSTGRES_PASSWORD:?Set DATAQUERY_POSTGRES_PASSWORD in .env}"
+      POSTGRES_DB: adventureworks
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "adventureworks"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  neo4j:
+    image: neo4j:5.26-community
+    environment:
+      NEO4J_AUTH: "neo4j/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in .env}"
+    ports:
+      - "127.0.0.1:7687:7687"
+      - "127.0.0.1:7474:7474"
+    volumes:
+      - neo4j_data:/data
+
+volumes:
+  postgres_data:
+  neo4j_data:
+```
+
+在仓库根目录启动容器。首次启动会创建空的 `adventureworks` 业务库，接着创建 `mem0` 并启用 `vector` 扩展。已有 `mem0` 时，从启用扩展的命令继续。
+
+```powershell
+docker compose up -d --wait
+docker compose exec postgres createdb -U postgres mem0
+docker compose exec postgres psql -U postgres -d mem0 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
+```
+
+在 `http://127.0.0.1:7474` 打开 Neo4j Browser，用 `.env` 中的账号和密码连接并运行 `RETURN 1` 检查 Neo4j。然后按下方步骤导入业务数据。平时可用 `docker compose stop` 停止数据库容器，再用 `docker compose up -d --wait` 启动。初始密码只在数据卷首次初始化时生效，已有数据库的密码在相应数据库中修改后同步到 `.env`。[PostgreSQL 镜像说明](https://hub.docker.com/_/postgres) · [Neo4j 初始密码说明](https://neo4j.com/docs/operations-manual/current/configuration/set-initial-password/)
+
+#### 在宿主机安装
+
 安装并启动 PostgreSQL 和 Neo4j，再安装与 PostgreSQL 主版本匹配的 pgvector。下面以本地服务和 `postgres` 初始化账号为例。若 `mem0` 已存在，直接启用 `vector` 扩展。将 Neo4j 的 Bolt 地址和登录信息写入 `.env`。[PostgreSQL Windows 安装包](https://www.postgresql.org/download/windows/) · [pgvector 安装说明](https://github.com/pgvector/pgvector) · [Neo4j 安装说明](https://neo4j.com/docs/operations-manual/current/installation/)
 
 ```powershell
@@ -281,10 +338,23 @@ createdb -h 127.0.0.1 -U postgres mem0
 psql -h 127.0.0.1 -U postgres -d mem0 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
 ```
 
-如需从零导入 AdventureWorks，下载 PostgreSQL 转换脚本和微软的 OLTP 数据压缩包。将解压出的 CSV 放到 `update_csvs.rb` 和 `install.sql` 所在目录，在该目录运行以下命令。若已有导入好的业务库，设置 `DATAQUERY_POSTGRES_DATABASE` 指向其实际库名即可。[AdventureWorks PostgreSQL 转换工具](https://github.com/lorint/AdventureWorks-for-Postgres) · [微软 OLTP 数据压缩包](https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks-oltp-install-script.zip)
+### 导入 AdventureWorks
+
+如需从零导入 AdventureWorks，下载 PostgreSQL 转换脚本和微软的 OLTP 数据压缩包。将解压出的 CSV 放到 `update_csvs.rb` 和 `install.sql` 所在目录，并在该目录运行 `ruby update_csvs.rb` 转换数据。若已有导入好的业务库，设置 `DATAQUERY_POSTGRES_DATABASE` 指向其实际库名即可。[AdventureWorks PostgreSQL 转换工具](https://github.com/lorint/AdventureWorks-for-Postgres) · [微软 OLTP 数据压缩包](https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks-oltp-install-script.zip)
+
+使用 Docker Compose 时，回到 DataQuery 仓库根目录，替换下面的目录路径，再用容器内的 `psql` 导入。
 
 ```powershell
-ruby update_csvs.rb
+$sampleDir = 'C:\path\to\AdventureWorks-for-Postgres'
+docker compose exec postgres mkdir -p /tmp/adventureworks
+docker compose cp "$sampleDir/." postgres:/tmp/adventureworks
+docker compose exec -w /tmp/adventureworks postgres psql -U postgres -d adventureworks -v ON_ERROR_STOP=1 -f install.sql
+docker compose exec postgres psql -U postgres -d adventureworks -c '\dt sales.*'
+```
+
+使用宿主机上的 PostgreSQL 时，在转换脚本所在目录用本机的 `createdb` 和 `psql` 导入。
+
+```powershell
 createdb -h 127.0.0.1 -U postgres adventureworks
 psql -h 127.0.0.1 -U postgres -d adventureworks -v ON_ERROR_STOP=1 -f install.sql
 psql -h 127.0.0.1 -U postgres -d adventureworks -c '\dt sales.*'
