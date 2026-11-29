@@ -1,0 +1,24 @@
+{
+  "version": "0.1.0",
+  "created_date": "2026-10-16",
+  "topics": 17,
+  "sql_examples": 17,
+  "rag_records": 34,
+  "schema_snapshot_sha256": "b6ea324a0d921f885c5ba8e264a07a69e3b7ba970bdbad340497e723aebd5aa1",
+  "embedding_generated": true,
+  "agent_integration_changed": true,
+  "business_approved": false,
+  "rag_index": {
+    "table": "querymind_business_knowledge",
+    "database": "mem0",
+    "namespace": "adventureworks",
+    "chunks": 66,
+    "dimensions": 1024,
+    "model": "BAAI/bge-m3",
+    "indexed_date": "2026-10-16",
+    "retrieval_mode": "hybrid_rrf",
+    "lexical_version": 1,
+    "rrf_k": 60,
+    "hybrid_upgraded_date": "2026-10-17"
+  }
+}

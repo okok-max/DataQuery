@@ -1,0 +1,721 @@
+# Revised from the supplied attachment; original basic.yaml is preserved.
+# Questions specify business semantics; SQL syntax may vary.
+dataset:
+  name: DataQuery SQL Eval - Basic Optimized v2
+  description: 20 concise PostgreSQL tasks with explicit row grain, consistent references and implementation-neutral behavior checks.
+  test_cases:
+    - id: sql_001
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: List productid, productnumber and name for products with a non-NULL sellstartdate and productline 'T'. Sort by name ascending.
+      ground_truth_sql: |
+        SELECT productid, productnumber, name
+        FROM production.product
+        WHERE sellstartdate IS NOT NULL AND productline = 'T'
+        ORDER BY name ASC;
+      tags:
+        - filtering
+        - null_handling
+        - ordering
+      difficulty: easy
+      metadata:
+        category: filtering
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 90000
+    - id: sql_002
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Return customerid and total freight across all sales orders for each customer. Sort by customerid ascending.
+      ground_truth_sql: |
+        SELECT customerid, SUM(freight) AS total_freight
+        FROM sales.salesorderheader
+        GROUP BY customerid
+        ORDER BY customerid ASC;
+      tags:
+        - aggregation
+        - group_by
+        - ordering
+      difficulty: easy
+      metadata:
+        category: aggregation
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 90000
+    - id: sql_003
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For orders 43659 and 43664, return each detail row's SalesOrderID, ProductID and OrderQty, plus its order's quantity sum, average, count, minimum and maximum.
+      ground_truth_sql: |
+        SELECT salesorderid, productid, orderqty,
+               SUM(orderqty) OVER w AS total_quantity,
+               AVG(orderqty) OVER w AS avg_quantity,
+               COUNT(orderqty) OVER w AS detail_count,
+               MIN(orderqty) OVER w AS min_quantity,
+               MAX(orderqty) OVER w AS max_quantity
+        FROM sales.salesorderdetail
+        WHERE salesorderid IN (43659, 43664)
+        WINDOW w AS (PARTITION BY salesorderid);
+      tags:
+        - window
+        - aggregation
+        - filtering
+      difficulty: medium
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_004
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Return product names and associated sales order IDs, including unmatched products and unmatched order-detail rows. Sort by product name ascending, NULLs last.
+      ground_truth_sql: |
+        SELECT p.name, sod.salesorderid
+        FROM production.product AS p
+        FULL OUTER JOIN sales.salesorderdetail AS sod
+            ON sod.productid = p.productid
+        ORDER BY p.name ASC NULLS LAST;
+      tags:
+        - join
+        - multi_table
+        - ordering
+      difficulty: medium
+      metadata:
+        category: join
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_005
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: List every salesperson's BusinessEntityID and territory name, including salespeople without an assigned territory.
+      ground_truth_sql: |
+        SELECT sp.businessentityid, st.name AS territory
+        FROM sales.salesperson AS sp
+        LEFT JOIN sales.salesterritory AS st
+            ON st.territoryid = sp.territoryid;
+      tags:
+        - join
+        - multi_table
+      difficulty: medium
+      metadata:
+        category: join
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_006
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: List AddressLine1, AddressLine2, City, PostalCode and CountryRegionCode for addresses outside the US whose city starts with 'Pa' (case-sensitive).
+      ground_truth_sql: |
+        SELECT a.addressline1, a.addressline2, a.city, a.postalcode,
+               sp.countryregioncode
+        FROM person.address AS a
+        JOIN person.stateprovince AS sp ON sp.stateprovinceid = a.stateprovinceid
+        WHERE sp.countryregioncode <> 'US' AND a.city LIKE 'Pa%';
+      tags:
+        - join
+        - text_filter
+        - multi_condition
+      difficulty: easy
+      metadata:
+        category: filtering
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 90000
+    - id: sql_007
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Find all lowest-priced products in subcategory 37, including ties. Return Name, ListPrice and the product name again as LeastExpensive.
+      ground_truth_sql: |
+        SELECT p.name, p.listprice, p.name AS leastexpensive
+        FROM production.product AS p
+        WHERE p.productsubcategoryid = 37
+          AND p.listprice = (
+              SELECT MIN(listprice)
+              FROM production.product
+              WHERE productsubcategoryid = 37
+          );
+      tags:
+        - subquery
+        - aggregation
+        - filtering
+      difficulty: medium
+      metadata:
+        category: subquery
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_008
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For every employee, return JobTitle, LastName, VacationHours and the surname of the employee with the fewest vacation hours in that job title. Break ties by lowest BusinessEntityID; sort by JobTitle and employee ID.
+      ground_truth_sql: |
+        SELECT e.jobtitle, p.lastname, e.vacationhours,
+               FIRST_VALUE(p.lastname) OVER (
+                   PARTITION BY e.jobtitle
+                   ORDER BY e.vacationhours ASC, e.businessentityid ASC
+               ) AS fewestvacationhours
+        FROM humanresources.employee AS e
+        JOIN person.person AS p ON p.businessentityid = e.businessentityid
+        ORDER BY e.jobtitle, e.businessentityid;
+      tags:
+        - window
+        - ranking
+        - join
+        - ordering
+      difficulty: medium
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_009
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For current department assignments in Information Services or Document Control, return department, employee surname, latest pay rate, hire date and the most recent employee hire date in that department.
+      ground_truth_sql: |
+        WITH latest_pay AS (
+            SELECT businessentityid, rate,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY businessentityid ORDER BY ratechangedate DESC
+                   ) AS rn
+            FROM humanresources.employeepayhistory
+        )
+        SELECT d.name AS department, p.lastname, pay.rate, e.hiredate,
+               MAX(e.hiredate) OVER (PARTITION BY d.departmentid) AS last_hire_date
+        FROM humanresources.employeedepartmenthistory AS dh
+        JOIN humanresources.department AS d ON d.departmentid = dh.departmentid
+        JOIN humanresources.employee AS e ON e.businessentityid = dh.businessentityid
+        JOIN person.person AS p ON p.businessentityid = e.businessentityid
+        JOIN latest_pay AS pay ON pay.businessentityid = e.businessentityid AND pay.rn = 1
+        WHERE dh.enddate IS NULL
+          AND d.name IN ('Information Services', 'Document Control');
+      tags:
+        - window
+        - aggregation
+        - join
+        - multi_table
+      difficulty: medium
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_010
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For all salespeople, return TerritoryName, BusinessEntityID, SalesYTD and the previous salesperson's SalesYTD within the same territory, highest sales first. Break ties by employee ID ascending; use 0 for the first row. Sort by territory, then that sales order.
+      ground_truth_sql: |
+        SELECT st.name AS territoryname, sp.businessentityid, sp.salesytd,
+               LAG(sp.salesytd, 1, 0) OVER (
+                   PARTITION BY sp.territoryid
+                   ORDER BY sp.salesytd DESC, sp.businessentityid ASC
+               ) AS prevrepsales
+        FROM sales.salesperson AS sp
+        LEFT JOIN sales.salesterritory AS st ON st.territoryid = sp.territoryid
+        ORDER BY st.name ASC NULLS LAST, sp.salesytd DESC, sp.businessentityid ASC;
+      tags:
+        - window
+        - comparison
+        - ordering
+        - filtering
+      difficulty: medium
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_011
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For salespeople 274 and 275 after 2005, return employee ID, year, quarter, quota, and quota minus the first and last recorded quotas of that employee-year. Sort by employee ID, year and quarter.
+      ground_truth_sql: |
+        SELECT businessentityid,
+               EXTRACT(YEAR FROM quotadate) AS salesyear,
+               EXTRACT(QUARTER FROM quotadate) AS quarter,
+               salesquota AS quotathisquarter,
+               salesquota - FIRST_VALUE(salesquota) OVER w AS differencefromfirstquarter,
+               salesquota - LAST_VALUE(salesquota) OVER w AS differencefromlastquarter
+        FROM sales.salespersonquotahistory
+        WHERE businessentityid BETWEEN 274 AND 275
+          AND EXTRACT(YEAR FROM quotadate) > 2005
+        WINDOW w AS (
+            PARTITION BY businessentityid, EXTRACT(YEAR FROM quotadate)
+            ORDER BY quotadate
+            ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+        )
+        ORDER BY businessentityid, salesyear, quarter;
+      tags:
+        - window
+        - comparison
+        - date_filter
+        - ordering
+      difficulty: medium
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_012
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: List first and last names of salespeople with an assigned territory and positive SalesYTD, plus the date two days after today's database date as NewDate.
+      ground_truth_sql: |
+        SELECT p.firstname, p.lastname, CURRENT_DATE + 2 AS newdate
+        FROM sales.salesperson AS sp
+        JOIN person.person AS p ON p.businessentityid = sp.businessentityid
+        WHERE sp.territoryid IS NOT NULL AND sp.salesytd > 0;
+      tags:
+        - date_filter
+        - numeric_filter
+        - join
+        - multi_table
+      difficulty: easy
+      metadata:
+        category: date_filter
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 90000
+    - id: sql_013
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Divide salespeople with an assigned territory and nonzero SalesYTD into four near-equal groups, highest sales first; break ties by employee ID ascending. Return first name, last name, quartile (1 highest), SalesYTD and postal code from their lowest-ID linked address, or NULL if absent. Keep one row per salesperson.
+      ground_truth_sql: |
+        WITH ranked_addresses AS (
+            SELECT businessentityid, addressid,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY businessentityid ORDER BY addressid
+                   ) AS rn
+            FROM person.businessentityaddress
+        )
+        SELECT p.firstname, p.lastname,
+               NTILE(4) OVER (
+                   ORDER BY sp.salesytd DESC, sp.businessentityid ASC
+               ) AS quartile,
+               sp.salesytd, a.postalcode
+        FROM sales.salesperson AS sp
+        JOIN person.person AS p ON p.businessentityid = sp.businessentityid
+        LEFT JOIN ranked_addresses AS ba
+            ON ba.businessentityid = sp.businessentityid AND ba.rn = 1
+        LEFT JOIN person.address AS a ON a.addressid = ba.addressid
+        WHERE sp.territoryid IS NOT NULL AND sp.salesytd <> 0;
+      tags:
+        - ranking
+        - window
+        - ordering
+        - join
+        - multi_table
+        - numeric_filter
+        - null_handling
+      difficulty: medium
+      metadata:
+        category: ranking
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_014
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Rank products by quantity ascending within inventory locations 3 and 4, sharing ranks for ties and leaving gaps. Return ProductID, Name, LocationID, Quantity and Rank; sort by location, quantity and product ID ascending.
+      ground_truth_sql: |
+        SELECT i.productid, p.name, i.locationid, i.quantity,
+               RANK() OVER (
+                   PARTITION BY i.locationid ORDER BY i.quantity ASC
+               ) AS rank
+        FROM production.productinventory AS i
+        JOIN production.product AS p ON p.productid = i.productid
+        WHERE i.locationid BETWEEN 3 AND 4
+        ORDER BY i.locationid ASC, i.quantity ASC, i.productid ASC;
+      tags:
+        - ranking
+        - window
+        - ordering
+        - join
+        - multi_table
+        - numeric_filter
+      difficulty: medium
+      metadata:
+        category: ranking
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 120000
+    - id: sql_015
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For current department assignments in Information Services or Document Control, return department, surname, latest pay rate and its CUME_DIST and PERCENT_RANK within the department, calculated from lowest rate upward. Sort by department ascending, rate descending.
+      ground_truth_sql: |
+        WITH latest_pay AS (
+            SELECT businessentityid, rate,
+                   ROW_NUMBER() OVER (
+                       PARTITION BY businessentityid ORDER BY ratechangedate DESC
+                   ) AS rn
+            FROM humanresources.employeepayhistory
+        )
+        SELECT d.name AS department, p.lastname, pay.rate,
+               CUME_DIST() OVER (PARTITION BY d.departmentid ORDER BY pay.rate ASC) AS cumedist,
+               PERCENT_RANK() OVER (PARTITION BY d.departmentid ORDER BY pay.rate ASC) AS pctrank
+        FROM humanresources.employeedepartmenthistory AS dh
+        JOIN humanresources.department AS d ON d.departmentid = dh.departmentid
+        JOIN person.person AS p ON p.businessentityid = dh.businessentityid
+        JOIN latest_pay AS pay ON pay.businessentityid = dh.businessentityid AND pay.rn = 1
+        WHERE dh.enddate IS NULL
+          AND d.name IN ('Information Services', 'Document Control')
+        ORDER BY d.name ASC, pay.rate DESC;
+      tags:
+        - window
+        - ranking
+        - comparison
+        - ordering
+        - join
+        - multi_table
+      difficulty: hard
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 150000
+    - id: sql_016
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For salesperson 277 in 2022-2023, return BusinessEntityID, quota date, year, quota and the next recorded quota within those years (0 if none). Sort by quota date.
+      ground_truth_sql: |
+        SELECT businessentityid, quotadate,
+               EXTRACT(YEAR FROM quotadate) AS salesyear,
+               salesquota AS currentquota,
+               LEAD(salesquota, 1, 0) OVER (ORDER BY quotadate) AS nextquota
+        FROM sales.salespersonquotahistory
+        WHERE businessentityid = 277
+          AND EXTRACT(YEAR FROM quotadate) IN (2022, 2023)
+        ORDER BY quotadate;
+      tags:
+        - window
+        - comparison
+        - date_filter
+        - ordering
+      difficulty: hard
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 150000
+    - id: sql_017
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Count current employees (department assignment EndDate IS NULL) in departments 8 and 10. Return only department subtotal rows with name, jobtitle, grouping level and employee count; exclude job-title details and the grand total.
+      ground_truth_sql: |
+        SELECT d.name, e.jobtitle,
+               GROUPING(d.name, e.jobtitle) AS "Grouping Level",
+               COUNT(e.businessentityid) AS "Employee Count"
+        FROM humanresources.employee AS e
+        JOIN humanresources.employeedepartmenthistory AS dh
+            ON dh.businessentityid = e.businessentityid
+        JOIN humanresources.department AS d ON d.departmentid = dh.departmentid
+        WHERE dh.enddate IS NULL AND d.departmentid IN (8, 10)
+        GROUP BY ROLLUP(d.name, e.jobtitle)
+        HAVING GROUPING(d.name, e.jobtitle) = 1;
+      tags:
+        - aggregation
+        - group_by
+        - having
+        - join
+        - multi_table
+      difficulty: hard
+      metadata:
+        category: aggregation
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 150000
+    - id: sql_018
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: For salesperson 277's quota records in 2022-2023, return quota date, quarter, quota, previous quota and current-minus-previous difference. Compare consecutive selected records chronologically; use NULL when no predecessor exists.
+      ground_truth_sql: |
+        SELECT quotadate, EXTRACT(QUARTER FROM quotadate) AS quarter,
+               salesquota,
+               LAG(salesquota) OVER (ORDER BY quotadate) AS prevquota,
+               salesquota - LAG(salesquota) OVER (ORDER BY quotadate) AS diff
+        FROM sales.salespersonquotahistory
+        WHERE businessentityid = 277
+          AND EXTRACT(YEAR FROM quotadate) IN (2022, 2023)
+        ORDER BY quotadate;
+      tags:
+        - window
+        - comparison
+        - date_filter
+        - ordering
+      difficulty: hard
+      metadata:
+        category: window
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 150000
+    - id: sql_019
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Return non-NULL ProductModelIDs whose maximum product ListPrice exceeds twice the average ListPrice within that same model.
+      ground_truth_sql: |
+        SELECT productmodelid
+        FROM production.product
+        WHERE productmodelid IS NOT NULL
+        GROUP BY productmodelid
+        HAVING MAX(listprice) > 2 * AVG(listprice);
+      tags:
+        - aggregation
+        - group_by
+        - having
+        - comparison
+      difficulty: hard
+      metadata:
+        category: aggregation
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 150000
+    - id: sql_020
+      database_id: adventureworks
+      dialect: postgres
+      user_id: admin
+      username: Xihong
+      email: admin@dataquery
+      user_groups:
+        - admin
+        - user
+      query: Return distinct LastName and FirstName pairs of employee salespeople credited on at least one sales order containing product 'BK-M68B-42'.
+      ground_truth_sql: |
+        SELECT DISTINCT p.lastname, p.firstname
+        FROM person.person AS p
+        JOIN humanresources.employee AS e ON e.businessentityid = p.businessentityid
+        WHERE EXISTS (
+            SELECT 1
+            FROM sales.salesorderheader AS soh
+            JOIN sales.salesorderdetail AS sod ON sod.salesorderid = soh.salesorderid
+            JOIN production.product AS pr ON pr.productid = sod.productid
+            WHERE soh.salespersonid = e.businessentityid
+              AND pr.productnumber = 'BK-M68B-42'
+        );
+      tags:
+        - distinct
+        - subquery
+        - multi_table
+        - join
+      difficulty: hard
+      metadata:
+        category: subquery
+        source: manual
+        query_language: en
+        dataset_revision: basic_optimized_v2
+      expected_outcome:
+        tools_called:
+          - schema_retrieve
+          - run_sql
+        max_execution_time_ms: 150000

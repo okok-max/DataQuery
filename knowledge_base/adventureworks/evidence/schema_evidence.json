@@ -1,0 +1,5205 @@
+{
+  "verified_at_utc": "2026-10-16T13:28:11.230421+00:00",
+  "database": "adventureworks",
+  "dialect": "postgres",
+  "read_only": true,
+  "tables": {
+    "humanresources.department": {
+      "columns": [
+        {
+          "name": "departmentid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Department records.",
+          "default": "nextval('humanresources.department_departmentid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Name of the department.",
+          "default": null
+        },
+        {
+          "name": "groupname",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Name of the group to which the department belongs.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_Department_DepartmentID",
+          "type": "p",
+          "definition": "PRIMARY KEY (departmentid)"
+        }
+      ]
+    },
+    "humanresources.employee": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Employee records.  Foreign key to BusinessEntity.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "nationalidnumber",
+          "type": "character varying(15)",
+          "not_null": true,
+          "comment": "Unique national identification number such as a social security number.",
+          "default": null
+        },
+        {
+          "name": "loginid",
+          "type": "character varying(256)",
+          "not_null": true,
+          "comment": "Network login.",
+          "default": null
+        },
+        {
+          "name": "jobtitle",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Work title such as Buyer or Sales Representative.",
+          "default": null
+        },
+        {
+          "name": "birthdate",
+          "type": "date",
+          "not_null": true,
+          "comment": "Date of birth.",
+          "default": null
+        },
+        {
+          "name": "maritalstatus",
+          "type": "character(1)",
+          "not_null": true,
+          "comment": "M = Married, S = Single",
+          "default": null
+        },
+        {
+          "name": "gender",
+          "type": "character(1)",
+          "not_null": true,
+          "comment": "M = Male, F = Female",
+          "default": null
+        },
+        {
+          "name": "hiredate",
+          "type": "date",
+          "not_null": true,
+          "comment": "Employee hired on this date.",
+          "default": null
+        },
+        {
+          "name": "salariedflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "Job classification. 0 = Hourly, not exempt from collective bargaining. 1 = Salaried, exempt from collective bargaining.",
+          "default": "true"
+        },
+        {
+          "name": "vacationhours",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Number of available vacation hours.",
+          "default": "0"
+        },
+        {
+          "name": "sickleavehours",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Number of available sick leave hours.",
+          "default": "0"
+        },
+        {
+          "name": "currentflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = Inactive, 1 = Active",
+          "default": "true"
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        },
+        {
+          "name": "organizationnode",
+          "type": "character varying",
+          "not_null": false,
+          "comment": "Where the employee is located in corporate hierarchy.",
+          "default": "'/'::character varying"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_Employee_BirthDate",
+          "type": "c",
+          "definition": "CHECK (((birthdate >= '1930-01-01'::date) AND (birthdate <= (now() - '18 years'::interval))))"
+        },
+        {
+          "name": "CK_Employee_Gender",
+          "type": "c",
+          "definition": "CHECK ((upper((gender)::text) = ANY (ARRAY['M'::text, 'F'::text])))"
+        },
+        {
+          "name": "CK_Employee_HireDate",
+          "type": "c",
+          "definition": "CHECK (((hiredate >= '1996-07-01'::date) AND (hiredate <= (now() + '1 day'::interval))))"
+        },
+        {
+          "name": "CK_Employee_MaritalStatus",
+          "type": "c",
+          "definition": "CHECK ((upper((maritalstatus)::text) = ANY (ARRAY['M'::text, 'S'::text])))"
+        },
+        {
+          "name": "CK_Employee_SickLeaveHours",
+          "type": "c",
+          "definition": "CHECK (((sickleavehours >= 0) AND (sickleavehours <= 120)))"
+        },
+        {
+          "name": "CK_Employee_VacationHours",
+          "type": "c",
+          "definition": "CHECK (((vacationhours >= '-40'::integer) AND (vacationhours <= 240)))"
+        },
+        {
+          "name": "FK_Employee_Person_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.person(businessentityid)"
+        },
+        {
+          "name": "PK_Employee_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid)"
+        }
+      ]
+    },
+    "humanresources.employeedepartmenthistory": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Employee identification number. Foreign key to Employee.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "departmentid",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Department in which the employee worked including currently. Foreign key to Department.DepartmentID.",
+          "default": null
+        },
+        {
+          "name": "shiftid",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Identifies which 8-hour shift the employee works. Foreign key to Shift.Shift.ID.",
+          "default": null
+        },
+        {
+          "name": "startdate",
+          "type": "date",
+          "not_null": true,
+          "comment": "Date the employee started work in the department.",
+          "default": null
+        },
+        {
+          "name": "enddate",
+          "type": "date",
+          "not_null": false,
+          "comment": "Date the employee left the department. NULL = Current department.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_EmployeeDepartmentHistory_EndDate",
+          "type": "c",
+          "definition": "CHECK (((enddate >= startdate) OR (enddate IS NULL)))"
+        },
+        {
+          "name": "FK_EmployeeDepartmentHistory_Department_DepartmentID",
+          "type": "f",
+          "definition": "FOREIGN KEY (departmentid) REFERENCES humanresources.department(departmentid)"
+        },
+        {
+          "name": "FK_EmployeeDepartmentHistory_Employee_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES humanresources.employee(businessentityid)"
+        },
+        {
+          "name": "FK_EmployeeDepartmentHistory_Shift_ShiftID",
+          "type": "f",
+          "definition": "FOREIGN KEY (shiftid) REFERENCES humanresources.shift(shiftid)"
+        },
+        {
+          "name": "PK_EmployeeDepartmentHistory_BusinessEntityID_StartDate_Departm",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, startdate, departmentid, shiftid)"
+        }
+      ]
+    },
+    "humanresources.employeepayhistory": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Employee identification number. Foreign key to Employee.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "ratechangedate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date the change in pay is effective",
+          "default": null
+        },
+        {
+          "name": "rate",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Salary hourly rate.",
+          "default": null
+        },
+        {
+          "name": "payfrequency",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "1 = Salary received monthly, 2 = Salary received biweekly",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_EmployeePayHistory_PayFrequency",
+          "type": "c",
+          "definition": "CHECK ((payfrequency = ANY (ARRAY[1, 2])))"
+        },
+        {
+          "name": "CK_EmployeePayHistory_Rate",
+          "type": "c",
+          "definition": "CHECK (((rate >= 6.50) AND (rate <= 200.00)))"
+        },
+        {
+          "name": "FK_EmployeePayHistory_Employee_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES humanresources.employee(businessentityid)"
+        },
+        {
+          "name": "PK_EmployeePayHistory_BusinessEntityID_RateChangeDate",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, ratechangedate)"
+        }
+      ]
+    },
+    "humanresources.jobcandidate": {
+      "columns": [
+        {
+          "name": "jobcandidateid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for JobCandidate records.",
+          "default": "nextval('humanresources.jobcandidate_jobcandidateid_seq'::regclass)"
+        },
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Employee identification number if applicant was hired. Foreign key to Employee.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "resume",
+          "type": "xml",
+          "not_null": false,
+          "comment": "RÃ©sumÃ© in XML format.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_JobCandidate_Employee_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES humanresources.employee(businessentityid)"
+        },
+        {
+          "name": "PK_JobCandidate_JobCandidateID",
+          "type": "p",
+          "definition": "PRIMARY KEY (jobcandidateid)"
+        }
+      ]
+    },
+    "humanresources.shift": {
+      "columns": [
+        {
+          "name": "shiftid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Shift records.",
+          "default": "nextval('humanresources.shift_shiftid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Shift description.",
+          "default": null
+        },
+        {
+          "name": "starttime",
+          "type": "time without time zone",
+          "not_null": true,
+          "comment": "Shift start time.",
+          "default": null
+        },
+        {
+          "name": "endtime",
+          "type": "time without time zone",
+          "not_null": true,
+          "comment": "Shift end time.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_Shift_ShiftID",
+          "type": "p",
+          "definition": "PRIMARY KEY (shiftid)"
+        }
+      ]
+    },
+    "person.address": {
+      "columns": [
+        {
+          "name": "addressid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Address records.",
+          "default": "nextval('person.address_addressid_seq'::regclass)"
+        },
+        {
+          "name": "addressline1",
+          "type": "character varying(60)",
+          "not_null": true,
+          "comment": "First street address line.",
+          "default": null
+        },
+        {
+          "name": "addressline2",
+          "type": "character varying(60)",
+          "not_null": false,
+          "comment": "Second street address line.",
+          "default": null
+        },
+        {
+          "name": "city",
+          "type": "character varying(30)",
+          "not_null": true,
+          "comment": "Name of the city.",
+          "default": null
+        },
+        {
+          "name": "stateprovinceid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Unique identification number for the state or province. Foreign key to StateProvince table.",
+          "default": null
+        },
+        {
+          "name": "postalcode",
+          "type": "character varying(15)",
+          "not_null": true,
+          "comment": "Postal code for the street address.",
+          "default": null
+        },
+        {
+          "name": "spatiallocation",
+          "type": "bytea",
+          "not_null": false,
+          "comment": "Latitude and longitude of this address.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_Address_StateProvince_StateProvinceID",
+          "type": "f",
+          "definition": "FOREIGN KEY (stateprovinceid) REFERENCES person.stateprovince(stateprovinceid)"
+        },
+        {
+          "name": "PK_Address_AddressID",
+          "type": "p",
+          "definition": "PRIMARY KEY (addressid)"
+        }
+      ]
+    },
+    "person.addresstype": {
+      "columns": [
+        {
+          "name": "addresstypeid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for AddressType records.",
+          "default": "nextval('person.addresstype_addresstypeid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Address type description. For example, Billing, Home, or Shipping.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_AddressType_AddressTypeID",
+          "type": "p",
+          "definition": "PRIMARY KEY (addresstypeid)"
+        }
+      ]
+    },
+    "person.businessentity": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for all customers, vendors, and employees.",
+          "default": "nextval('person.businessentity_businessentityid_seq'::regclass)"
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_BusinessEntity_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid)"
+        }
+      ]
+    },
+    "person.businessentityaddress": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to BusinessEntity.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "addressid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to Address.AddressID.",
+          "default": null
+        },
+        {
+          "name": "addresstypeid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to AddressType.AddressTypeID.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_BusinessEntityAddress_AddressType_AddressTypeID",
+          "type": "f",
+          "definition": "FOREIGN KEY (addresstypeid) REFERENCES person.addresstype(addresstypeid)"
+        },
+        {
+          "name": "FK_BusinessEntityAddress_Address_AddressID",
+          "type": "f",
+          "definition": "FOREIGN KEY (addressid) REFERENCES person.address(addressid)"
+        },
+        {
+          "name": "FK_BusinessEntityAddress_BusinessEntity_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.businessentity(businessentityid)"
+        },
+        {
+          "name": "PK_BusinessEntityAddress_BusinessEntityID_AddressID_AddressType",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, addressid, addresstypeid)"
+        }
+      ]
+    },
+    "person.businessentitycontact": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to BusinessEntity.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "personid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to Person.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "contacttypeid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key.  Foreign key to ContactType.ContactTypeID.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_BusinessEntityContact_BusinessEntity_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.businessentity(businessentityid)"
+        },
+        {
+          "name": "FK_BusinessEntityContact_ContactType_ContactTypeID",
+          "type": "f",
+          "definition": "FOREIGN KEY (contacttypeid) REFERENCES person.contacttype(contacttypeid)"
+        },
+        {
+          "name": "FK_BusinessEntityContact_Person_PersonID",
+          "type": "f",
+          "definition": "FOREIGN KEY (personid) REFERENCES person.person(businessentityid)"
+        },
+        {
+          "name": "PK_BusinessEntityContact_BusinessEntityID_PersonID_ContactTypeI",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, personid, contacttypeid)"
+        }
+      ]
+    },
+    "person.contacttype": {
+      "columns": [
+        {
+          "name": "contacttypeid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ContactType records.",
+          "default": "nextval('person.contacttype_contacttypeid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Contact type description.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_ContactType_ContactTypeID",
+          "type": "p",
+          "definition": "PRIMARY KEY (contacttypeid)"
+        }
+      ]
+    },
+    "person.countryregion": {
+      "columns": [
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "not_null": true,
+          "comment": "ISO standard code for countries and regions.",
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Country or region name.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_CountryRegion_CountryRegionCode",
+          "type": "p",
+          "definition": "PRIMARY KEY (countryregioncode)"
+        }
+      ]
+    },
+    "person.emailaddress": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Person associated with this email address.  Foreign key to Person.BusinessEntityID",
+          "default": null
+        },
+        {
+          "name": "emailaddressid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. ID of this email address.",
+          "default": "nextval('person.emailaddress_emailaddressid_seq'::regclass)"
+        },
+        {
+          "name": "emailaddress",
+          "type": "character varying(50)",
+          "not_null": false,
+          "comment": "E-mail address for the person.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_EmailAddress_Person_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.person(businessentityid)"
+        },
+        {
+          "name": "PK_EmailAddress_BusinessEntityID_EmailAddressID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, emailaddressid)"
+        }
+      ]
+    },
+    "person.password": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": null,
+          "default": null
+        },
+        {
+          "name": "passwordhash",
+          "type": "character varying(128)",
+          "not_null": true,
+          "comment": "Password for the e-mail account.",
+          "default": null
+        },
+        {
+          "name": "passwordsalt",
+          "type": "character varying(10)",
+          "not_null": true,
+          "comment": "Random value concatenated with the password string before the password is hashed.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_Password_Person_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.person(businessentityid)"
+        },
+        {
+          "name": "PK_Password_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid)"
+        }
+      ]
+    },
+    "person.person": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Person records.",
+          "default": null
+        },
+        {
+          "name": "persontype",
+          "type": "character(2)",
+          "not_null": true,
+          "comment": "Primary type of person: SC = Store Contact, IN = Individual (retail) customer, SP = Sales person, EM = Employee (non-sales), VC = Vendor contact, GC = General contact",
+          "default": null
+        },
+        {
+          "name": "namestyle",
+          "type": "\"NameStyle\"",
+          "not_null": true,
+          "comment": "0 = The data in FirstName and LastName are stored in western style (first name, last name) order.  1 = Eastern style (last name, first name) order.",
+          "default": "false"
+        },
+        {
+          "name": "title",
+          "type": "character varying(8)",
+          "not_null": false,
+          "comment": "A courtesy title. For example, Mr. or Ms.",
+          "default": null
+        },
+        {
+          "name": "firstname",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "First name of the person.",
+          "default": null
+        },
+        {
+          "name": "middlename",
+          "type": "\"Name\"",
+          "not_null": false,
+          "comment": "Middle name or middle initial of the person.",
+          "default": null
+        },
+        {
+          "name": "lastname",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Last name of the person.",
+          "default": null
+        },
+        {
+          "name": "suffix",
+          "type": "character varying(10)",
+          "not_null": false,
+          "comment": "Surname suffix. For example, Sr. or Jr.",
+          "default": null
+        },
+        {
+          "name": "emailpromotion",
+          "type": "integer",
+          "not_null": true,
+          "comment": "0 = Contact does not wish to receive e-mail promotions, 1 = Contact does wish to receive e-mail promotions from AdventureWorks, 2 = Contact does wish to receive e-mail promotions from AdventureWorks and selected partners.",
+          "default": "0"
+        },
+        {
+          "name": "additionalcontactinfo",
+          "type": "xml",
+          "not_null": false,
+          "comment": "Additional contact information about the person stored in xml format.",
+          "default": null
+        },
+        {
+          "name": "demographics",
+          "type": "xml",
+          "not_null": false,
+          "comment": "Personal information such as hobbies, and income collected from online shoppers. Used for sales analysis.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_Person_EmailPromotion",
+          "type": "c",
+          "definition": "CHECK (((emailpromotion >= 0) AND (emailpromotion <= 2)))"
+        },
+        {
+          "name": "CK_Person_PersonType",
+          "type": "c",
+          "definition": "CHECK (((persontype IS NULL) OR (upper((persontype)::text) = ANY (ARRAY['SC'::text, 'VC'::text, 'IN'::text, 'EM'::text, 'SP'::text, 'GC'::text]))))"
+        },
+        {
+          "name": "FK_Person_BusinessEntity_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.businessentity(businessentityid)"
+        },
+        {
+          "name": "PK_Person_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid)"
+        }
+      ]
+    },
+    "person.personphone": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Business entity identification number. Foreign key to Person.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "phonenumber",
+          "type": "\"Phone\"",
+          "not_null": true,
+          "comment": "Telephone number identification number.",
+          "default": null
+        },
+        {
+          "name": "phonenumbertypeid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Kind of phone number. Foreign key to PhoneNumberType.PhoneNumberTypeID.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_PersonPhone_Person_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.person(businessentityid)"
+        },
+        {
+          "name": "FK_PersonPhone_PhoneNumberType_PhoneNumberTypeID",
+          "type": "f",
+          "definition": "FOREIGN KEY (phonenumbertypeid) REFERENCES person.phonenumbertype(phonenumbertypeid)"
+        },
+        {
+          "name": "PK_PersonPhone_BusinessEntityID_PhoneNumber_PhoneNumberTypeID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, phonenumber, phonenumbertypeid)"
+        }
+      ]
+    },
+    "person.phonenumbertype": {
+      "columns": [
+        {
+          "name": "phonenumbertypeid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for telephone number type records.",
+          "default": "nextval('person.phonenumbertype_phonenumbertypeid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Name of the telephone number type",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_PhoneNumberType_PhoneNumberTypeID",
+          "type": "p",
+          "definition": "PRIMARY KEY (phonenumbertypeid)"
+        }
+      ]
+    },
+    "person.stateprovince": {
+      "columns": [
+        {
+          "name": "stateprovinceid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for StateProvince records.",
+          "default": "nextval('person.stateprovince_stateprovinceid_seq'::regclass)"
+        },
+        {
+          "name": "stateprovincecode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "ISO standard state or province code.",
+          "default": null
+        },
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "not_null": true,
+          "comment": "ISO standard country or region code. Foreign key to CountryRegion.CountryRegionCode.",
+          "default": null
+        },
+        {
+          "name": "isonlystateprovinceflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = StateProvinceCode exists. 1 = StateProvinceCode unavailable, using CountryRegionCode.",
+          "default": "true"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "State or province description.",
+          "default": null
+        },
+        {
+          "name": "territoryid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "ID of the territory in which the state or province is located. Foreign key to SalesTerritory.SalesTerritoryID.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_StateProvince_CountryRegion_CountryRegionCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (countryregioncode) REFERENCES person.countryregion(countryregioncode)"
+        },
+        {
+          "name": "FK_StateProvince_SalesTerritory_TerritoryID",
+          "type": "f",
+          "definition": "FOREIGN KEY (territoryid) REFERENCES sales.salesterritory(territoryid)"
+        },
+        {
+          "name": "PK_StateProvince_StateProvinceID",
+          "type": "p",
+          "definition": "PRIMARY KEY (stateprovinceid)"
+        }
+      ]
+    },
+    "production.billofmaterials": {
+      "columns": [
+        {
+          "name": "billofmaterialsid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for BillOfMaterials records.",
+          "default": "nextval('production.billofmaterials_billofmaterialsid_seq'::regclass)"
+        },
+        {
+          "name": "productassemblyid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Parent product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "componentid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Component identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date the component started being used in the assembly item.",
+          "default": "now()"
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Date the component stopped being used in the assembly item.",
+          "default": null
+        },
+        {
+          "name": "unitmeasurecode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "Standard code identifying the unit of measure for the quantity.",
+          "default": null
+        },
+        {
+          "name": "bomlevel",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Indicates the depth the component is from its parent (AssemblyID).",
+          "default": null
+        },
+        {
+          "name": "perassemblyqty",
+          "type": "numeric(8,2)",
+          "not_null": true,
+          "comment": "Quantity of the component needed to create the assembly.",
+          "default": "1.00"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_BillOfMaterials_BOMLevel",
+          "type": "c",
+          "definition": "CHECK ((((productassemblyid IS NULL) AND (bomlevel = 0) AND (perassemblyqty = 1.00)) OR ((productassemblyid IS NOT NULL) AND (bomlevel >= 1))))"
+        },
+        {
+          "name": "CK_BillOfMaterials_EndDate",
+          "type": "c",
+          "definition": "CHECK (((enddate > startdate) OR (enddate IS NULL)))"
+        },
+        {
+          "name": "CK_BillOfMaterials_PerAssemblyQty",
+          "type": "c",
+          "definition": "CHECK ((perassemblyqty >= 1.00))"
+        },
+        {
+          "name": "CK_BillOfMaterials_ProductAssemblyID",
+          "type": "c",
+          "definition": "CHECK ((productassemblyid <> componentid))"
+        },
+        {
+          "name": "FK_BillOfMaterials_Product_ComponentID",
+          "type": "f",
+          "definition": "FOREIGN KEY (componentid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "FK_BillOfMaterials_Product_ProductAssemblyID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productassemblyid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "FK_BillOfMaterials_UnitMeasure_UnitMeasureCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (unitmeasurecode) REFERENCES production.unitmeasure(unitmeasurecode)"
+        },
+        {
+          "name": "PK_BillOfMaterials_BillOfMaterialsID",
+          "type": "p",
+          "definition": "PRIMARY KEY (billofmaterialsid)"
+        }
+      ]
+    },
+    "production.culture": {
+      "columns": [
+        {
+          "name": "cultureid",
+          "type": "character(6)",
+          "not_null": true,
+          "comment": "Primary key for Culture records.",
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Culture description.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_Culture_CultureID",
+          "type": "p",
+          "definition": "PRIMARY KEY (cultureid)"
+        }
+      ]
+    },
+    "production.document": {
+      "columns": [
+        {
+          "name": "title",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Title of the document.",
+          "default": null
+        },
+        {
+          "name": "owner",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Employee who controls the document.  Foreign key to Employee.BusinessEntityID",
+          "default": null
+        },
+        {
+          "name": "folderflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = This is a folder, 1 = This is a document.",
+          "default": "false"
+        },
+        {
+          "name": "filename",
+          "type": "character varying(400)",
+          "not_null": true,
+          "comment": "File name of the document",
+          "default": null
+        },
+        {
+          "name": "fileextension",
+          "type": "character varying(8)",
+          "not_null": false,
+          "comment": "File extension indicating the document type. For example, .doc or .txt.",
+          "default": null
+        },
+        {
+          "name": "revision",
+          "type": "character(5)",
+          "not_null": true,
+          "comment": "Revision number of the document.",
+          "default": null
+        },
+        {
+          "name": "changenumber",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Engineering change approval number.",
+          "default": "0"
+        },
+        {
+          "name": "status",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "1 = Pending approval, 2 = Approved, 3 = Obsolete",
+          "default": null
+        },
+        {
+          "name": "documentsummary",
+          "type": "text",
+          "not_null": false,
+          "comment": "Document abstract.",
+          "default": null
+        },
+        {
+          "name": "document",
+          "type": "bytea",
+          "not_null": false,
+          "comment": "Complete document.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": "ROWGUIDCOL number uniquely identifying the record. Required for FileStream.",
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        },
+        {
+          "name": "documentnode",
+          "type": "character varying",
+          "not_null": true,
+          "comment": "Primary key for Document records.",
+          "default": "'/'::character varying"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_Document_Status",
+          "type": "c",
+          "definition": "CHECK (((status >= 1) AND (status <= 3)))"
+        },
+        {
+          "name": "FK_Document_Employee_Owner",
+          "type": "f",
+          "definition": "FOREIGN KEY (owner) REFERENCES humanresources.employee(businessentityid)"
+        },
+        {
+          "name": "PK_Document_DocumentNode",
+          "type": "p",
+          "definition": "PRIMARY KEY (documentnode)"
+        },
+        {
+          "name": "document_rowguid_key",
+          "type": "u",
+          "definition": "UNIQUE (rowguid)"
+        }
+      ]
+    },
+    "production.illustration": {
+      "columns": [
+        {
+          "name": "illustrationid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Illustration records.",
+          "default": "nextval('production.illustration_illustrationid_seq'::regclass)"
+        },
+        {
+          "name": "diagram",
+          "type": "xml",
+          "not_null": false,
+          "comment": "Illustrations used in manufacturing instructions. Stored as XML.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_Illustration_IllustrationID",
+          "type": "p",
+          "definition": "PRIMARY KEY (illustrationid)"
+        }
+      ]
+    },
+    "production.location": {
+      "columns": [
+        {
+          "name": "locationid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Location records.",
+          "default": "nextval('production.location_locationid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Location description.",
+          "default": null
+        },
+        {
+          "name": "costrate",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Standard hourly cost of the manufacturing location.",
+          "default": "0.00"
+        },
+        {
+          "name": "availability",
+          "type": "numeric(8,2)",
+          "not_null": true,
+          "comment": "Work capacity (in hours) of the manufacturing location.",
+          "default": "0.00"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_Location_Availability",
+          "type": "c",
+          "definition": "CHECK ((availability >= 0.00))"
+        },
+        {
+          "name": "CK_Location_CostRate",
+          "type": "c",
+          "definition": "CHECK ((costrate >= 0.00))"
+        },
+        {
+          "name": "PK_Location_LocationID",
+          "type": "p",
+          "definition": "PRIMARY KEY (locationid)"
+        }
+      ]
+    },
+    "production.product": {
+      "columns": [
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Product records.",
+          "default": "nextval('production.product_productid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Name of the product.",
+          "default": null
+        },
+        {
+          "name": "productnumber",
+          "type": "character varying(25)",
+          "not_null": true,
+          "comment": "Unique product identification number.",
+          "default": null
+        },
+        {
+          "name": "makeflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = Product is purchased, 1 = Product is manufactured in-house.",
+          "default": "true"
+        },
+        {
+          "name": "finishedgoodsflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = Product is not a salable item. 1 = Product is salable.",
+          "default": "true"
+        },
+        {
+          "name": "color",
+          "type": "character varying(15)",
+          "not_null": false,
+          "comment": "Product color.",
+          "default": null
+        },
+        {
+          "name": "safetystocklevel",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Minimum inventory quantity.",
+          "default": null
+        },
+        {
+          "name": "reorderpoint",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Inventory level that triggers a purchase order or work order.",
+          "default": null
+        },
+        {
+          "name": "standardcost",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Standard cost of the product.",
+          "default": null
+        },
+        {
+          "name": "listprice",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Selling price.",
+          "default": null
+        },
+        {
+          "name": "size",
+          "type": "character varying(5)",
+          "not_null": false,
+          "comment": "Product size.",
+          "default": null
+        },
+        {
+          "name": "sizeunitmeasurecode",
+          "type": "character(3)",
+          "not_null": false,
+          "comment": "Unit of measure for Size column.",
+          "default": null
+        },
+        {
+          "name": "weightunitmeasurecode",
+          "type": "character(3)",
+          "not_null": false,
+          "comment": "Unit of measure for Weight column.",
+          "default": null
+        },
+        {
+          "name": "weight",
+          "type": "numeric(8,2)",
+          "not_null": false,
+          "comment": "Product weight.",
+          "default": null
+        },
+        {
+          "name": "daystomanufacture",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Number of days required to manufacture the product.",
+          "default": null
+        },
+        {
+          "name": "productline",
+          "type": "character(2)",
+          "not_null": false,
+          "comment": "R = Road, M = Mountain, T = Touring, S = Standard",
+          "default": null
+        },
+        {
+          "name": "class",
+          "type": "character(2)",
+          "not_null": false,
+          "comment": "H = High, M = Medium, L = Low",
+          "default": null
+        },
+        {
+          "name": "style",
+          "type": "character(2)",
+          "not_null": false,
+          "comment": "W = Womens, M = Mens, U = Universal",
+          "default": null
+        },
+        {
+          "name": "productsubcategoryid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Product is a member of this product subcategory. Foreign key to ProductSubCategory.ProductSubCategoryID.",
+          "default": null
+        },
+        {
+          "name": "productmodelid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Product is a member of this product model. Foreign key to ProductModel.ProductModelID.",
+          "default": null
+        },
+        {
+          "name": "sellstartdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date the product was available for sale.",
+          "default": null
+        },
+        {
+          "name": "sellenddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Date the product was no longer available for sale.",
+          "default": null
+        },
+        {
+          "name": "discontinueddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Date the product was discontinued.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_Product_Class",
+          "type": "c",
+          "definition": "CHECK (((upper((class)::text) = ANY (ARRAY['L'::text, 'M'::text, 'H'::text])) OR (class IS NULL)))"
+        },
+        {
+          "name": "CK_Product_DaysToManufacture",
+          "type": "c",
+          "definition": "CHECK ((daystomanufacture >= 0))"
+        },
+        {
+          "name": "CK_Product_ListPrice",
+          "type": "c",
+          "definition": "CHECK ((listprice >= 0.00))"
+        },
+        {
+          "name": "CK_Product_ProductLine",
+          "type": "c",
+          "definition": "CHECK (((upper((productline)::text) = ANY (ARRAY['S'::text, 'T'::text, 'M'::text, 'R'::text])) OR (productline IS NULL)))"
+        },
+        {
+          "name": "CK_Product_ReorderPoint",
+          "type": "c",
+          "definition": "CHECK ((reorderpoint > 0))"
+        },
+        {
+          "name": "CK_Product_SafetyStockLevel",
+          "type": "c",
+          "definition": "CHECK ((safetystocklevel > 0))"
+        },
+        {
+          "name": "CK_Product_SellEndDate",
+          "type": "c",
+          "definition": "CHECK (((sellenddate >= sellstartdate) OR (sellenddate IS NULL)))"
+        },
+        {
+          "name": "CK_Product_StandardCost",
+          "type": "c",
+          "definition": "CHECK ((standardcost >= 0.00))"
+        },
+        {
+          "name": "CK_Product_Style",
+          "type": "c",
+          "definition": "CHECK (((upper((style)::text) = ANY (ARRAY['W'::text, 'M'::text, 'U'::text])) OR (style IS NULL)))"
+        },
+        {
+          "name": "CK_Product_Weight",
+          "type": "c",
+          "definition": "CHECK ((weight > 0.00))"
+        },
+        {
+          "name": "FK_Product_ProductModel_ProductModelID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productmodelid) REFERENCES production.productmodel(productmodelid)"
+        },
+        {
+          "name": "FK_Product_ProductSubcategory_ProductSubcategoryID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productsubcategoryid) REFERENCES production.productsubcategory(productsubcategoryid)"
+        },
+        {
+          "name": "FK_Product_UnitMeasure_SizeUnitMeasureCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (sizeunitmeasurecode) REFERENCES production.unitmeasure(unitmeasurecode)"
+        },
+        {
+          "name": "FK_Product_UnitMeasure_WeightUnitMeasureCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (weightunitmeasurecode) REFERENCES production.unitmeasure(unitmeasurecode)"
+        },
+        {
+          "name": "PK_Product_ProductID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productid)"
+        }
+      ]
+    },
+    "production.productcategory": {
+      "columns": [
+        {
+          "name": "productcategoryid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ProductCategory records.",
+          "default": "nextval('production.productcategory_productcategoryid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Category description.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_ProductCategory_ProductCategoryID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productcategoryid)"
+        }
+      ]
+    },
+    "production.productcosthistory": {
+      "columns": [
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID",
+          "default": null
+        },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Product cost start date.",
+          "default": null
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Product cost end date.",
+          "default": null
+        },
+        {
+          "name": "standardcost",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Standard cost of the product.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_ProductCostHistory_EndDate",
+          "type": "c",
+          "definition": "CHECK (((enddate >= startdate) OR (enddate IS NULL)))"
+        },
+        {
+          "name": "CK_ProductCostHistory_StandardCost",
+          "type": "c",
+          "definition": "CHECK ((standardcost >= 0.00))"
+        },
+        {
+          "name": "FK_ProductCostHistory_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_ProductCostHistory_ProductID_StartDate",
+          "type": "p",
+          "definition": "PRIMARY KEY (productid, startdate)"
+        }
+      ]
+    },
+    "production.productdescription": {
+      "columns": [
+        {
+          "name": "productdescriptionid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ProductDescription records.",
+          "default": "nextval('production.productdescription_productdescriptionid_seq'::regclass)"
+        },
+        {
+          "name": "description",
+          "type": "character varying(400)",
+          "not_null": true,
+          "comment": "Description of the product.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_ProductDescription_ProductDescriptionID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productdescriptionid)"
+        }
+      ]
+    },
+    "production.productdocument": {
+      "columns": [
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        },
+        {
+          "name": "documentnode",
+          "type": "character varying",
+          "not_null": true,
+          "comment": "Document identification number. Foreign key to Document.DocumentNode.",
+          "default": "'/'::character varying"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_ProductDocument_Document_DocumentNode",
+          "type": "f",
+          "definition": "FOREIGN KEY (documentnode) REFERENCES production.document(documentnode)"
+        },
+        {
+          "name": "FK_ProductDocument_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_ProductDocument_ProductID_DocumentNode",
+          "type": "p",
+          "definition": "PRIMARY KEY (productid, documentnode)"
+        }
+      ]
+    },
+    "production.productinventory": {
+      "columns": [
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "locationid",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Inventory location identification number. Foreign key to Location.LocationID.",
+          "default": null
+        },
+        {
+          "name": "shelf",
+          "type": "character varying(10)",
+          "not_null": true,
+          "comment": "Storage compartment within an inventory location.",
+          "default": null
+        },
+        {
+          "name": "bin",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Storage container on a shelf in an inventory location.",
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Quantity of products in the inventory location.",
+          "default": "0"
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_ProductInventory_Bin",
+          "type": "c",
+          "definition": "CHECK (((bin >= 0) AND (bin <= 100)))"
+        },
+        {
+          "name": "FK_ProductInventory_Location_LocationID",
+          "type": "f",
+          "definition": "FOREIGN KEY (locationid) REFERENCES production.location(locationid)"
+        },
+        {
+          "name": "FK_ProductInventory_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_ProductInventory_ProductID_LocationID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productid, locationid)"
+        }
+      ]
+    },
+    "production.productlistpricehistory": {
+      "columns": [
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID",
+          "default": null
+        },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "List price start date.",
+          "default": null
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "List price end date",
+          "default": null
+        },
+        {
+          "name": "listprice",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Product list price.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_ProductListPriceHistory_EndDate",
+          "type": "c",
+          "definition": "CHECK (((enddate >= startdate) OR (enddate IS NULL)))"
+        },
+        {
+          "name": "CK_ProductListPriceHistory_ListPrice",
+          "type": "c",
+          "definition": "CHECK ((listprice > 0.00))"
+        },
+        {
+          "name": "FK_ProductListPriceHistory_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_ProductListPriceHistory_ProductID_StartDate",
+          "type": "p",
+          "definition": "PRIMARY KEY (productid, startdate)"
+        }
+      ]
+    },
+    "production.productmodel": {
+      "columns": [
+        {
+          "name": "productmodelid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ProductModel records.",
+          "default": "nextval('production.productmodel_productmodelid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Product model description.",
+          "default": null
+        },
+        {
+          "name": "catalogdescription",
+          "type": "xml",
+          "not_null": false,
+          "comment": "Detailed product catalog information in xml format.",
+          "default": null
+        },
+        {
+          "name": "instructions",
+          "type": "xml",
+          "not_null": false,
+          "comment": "Manufacturing instructions in xml format.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_ProductModel_ProductModelID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productmodelid)"
+        }
+      ]
+    },
+    "production.productmodelillustration": {
+      "columns": [
+        {
+          "name": "productmodelid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to ProductModel.ProductModelID.",
+          "default": null
+        },
+        {
+          "name": "illustrationid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to Illustration.IllustrationID.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_ProductModelIllustration_Illustration_IllustrationID",
+          "type": "f",
+          "definition": "FOREIGN KEY (illustrationid) REFERENCES production.illustration(illustrationid)"
+        },
+        {
+          "name": "FK_ProductModelIllustration_ProductModel_ProductModelID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productmodelid) REFERENCES production.productmodel(productmodelid)"
+        },
+        {
+          "name": "PK_ProductModelIllustration_ProductModelID_IllustrationID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productmodelid, illustrationid)"
+        }
+      ]
+    },
+    "production.productmodelproductdescriptionculture": {
+      "columns": [
+        {
+          "name": "productmodelid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to ProductModel.ProductModelID.",
+          "default": null
+        },
+        {
+          "name": "productdescriptionid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to ProductDescription.ProductDescriptionID.",
+          "default": null
+        },
+        {
+          "name": "cultureid",
+          "type": "character(6)",
+          "not_null": true,
+          "comment": "Culture identification number. Foreign key to Culture.CultureID.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_ProductModelProductDescriptionCulture_Culture_CultureID",
+          "type": "f",
+          "definition": "FOREIGN KEY (cultureid) REFERENCES production.culture(cultureid)"
+        },
+        {
+          "name": "FK_ProductModelProductDescriptionCulture_ProductDescription_Pro",
+          "type": "f",
+          "definition": "FOREIGN KEY (productdescriptionid) REFERENCES production.productdescription(productdescriptionid)"
+        },
+        {
+          "name": "FK_ProductModelProductDescriptionCulture_ProductModel_ProductMo",
+          "type": "f",
+          "definition": "FOREIGN KEY (productmodelid) REFERENCES production.productmodel(productmodelid)"
+        },
+        {
+          "name": "PK_ProductModelProductDescriptionCulture_ProductModelID_Product",
+          "type": "p",
+          "definition": "PRIMARY KEY (productmodelid, productdescriptionid, cultureid)"
+        }
+      ]
+    },
+    "production.productphoto": {
+      "columns": [
+        {
+          "name": "productphotoid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ProductPhoto records.",
+          "default": "nextval('production.productphoto_productphotoid_seq'::regclass)"
+        },
+        {
+          "name": "thumbnailphoto",
+          "type": "bytea",
+          "not_null": false,
+          "comment": "Small image of the product.",
+          "default": null
+        },
+        {
+          "name": "thumbnailphotofilename",
+          "type": "character varying(50)",
+          "not_null": false,
+          "comment": "Small image file name.",
+          "default": null
+        },
+        {
+          "name": "largephoto",
+          "type": "bytea",
+          "not_null": false,
+          "comment": "Large image of the product.",
+          "default": null
+        },
+        {
+          "name": "largephotofilename",
+          "type": "character varying(50)",
+          "not_null": false,
+          "comment": "Large image file name.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_ProductPhoto_ProductPhotoID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productphotoid)"
+        }
+      ]
+    },
+    "production.productproductphoto": {
+      "columns": [
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "productphotoid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product photo identification number. Foreign key to ProductPhoto.ProductPhotoID.",
+          "default": null
+        },
+        {
+          "name": "primary",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = Photo is not the principal image. 1 = Photo is the principal image.",
+          "default": "false"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_ProductProductPhoto_ProductPhoto_ProductPhotoID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productphotoid) REFERENCES production.productphoto(productphotoid)"
+        },
+        {
+          "name": "FK_ProductProductPhoto_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_ProductProductPhoto_ProductID_ProductPhotoID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productid, productphotoid)"
+        }
+      ]
+    },
+    "production.productreview": {
+      "columns": [
+        {
+          "name": "productreviewid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ProductReview records.",
+          "default": "nextval('production.productreview_productreviewid_seq'::regclass)"
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "reviewername",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Name of the reviewer.",
+          "default": null
+        },
+        {
+          "name": "reviewdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date review was submitted.",
+          "default": "now()"
+        },
+        {
+          "name": "emailaddress",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Reviewer's e-mail address.",
+          "default": null
+        },
+        {
+          "name": "rating",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product rating given by the reviewer. Scale is 1 to 5 with 5 as the highest rating.",
+          "default": null
+        },
+        {
+          "name": "comments",
+          "type": "character varying(3850)",
+          "not_null": false,
+          "comment": "Reviewer's comments",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_ProductReview_Rating",
+          "type": "c",
+          "definition": "CHECK (((rating >= 1) AND (rating <= 5)))"
+        },
+        {
+          "name": "FK_ProductReview_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_ProductReview_ProductReviewID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productreviewid)"
+        }
+      ]
+    },
+    "production.productsubcategory": {
+      "columns": [
+        {
+          "name": "productsubcategoryid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ProductSubcategory records.",
+          "default": "nextval('production.productsubcategory_productsubcategoryid_seq'::regclass)"
+        },
+        {
+          "name": "productcategoryid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product category identification number. Foreign key to ProductCategory.ProductCategoryID.",
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Subcategory description.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_ProductSubcategory_ProductCategory_ProductCategoryID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productcategoryid) REFERENCES production.productcategory(productcategoryid)"
+        },
+        {
+          "name": "PK_ProductSubcategory_ProductSubcategoryID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productsubcategoryid)"
+        }
+      ]
+    },
+    "production.scrapreason": {
+      "columns": [
+        {
+          "name": "scrapreasonid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ScrapReason records.",
+          "default": "nextval('production.scrapreason_scrapreasonid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Failure description.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_ScrapReason_ScrapReasonID",
+          "type": "p",
+          "definition": "PRIMARY KEY (scrapreasonid)"
+        }
+      ]
+    },
+    "production.transactionhistory": {
+      "columns": [
+        {
+          "name": "transactionid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for TransactionHistory records.",
+          "default": "nextval('production.transactionhistory_transactionid_seq'::regclass)"
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "referenceorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Purchase order, sales order, or work order identification number.",
+          "default": null
+        },
+        {
+          "name": "referenceorderlineid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Line number associated with the purchase order, sales order, or work order.",
+          "default": "0"
+        },
+        {
+          "name": "transactiondate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date and time of the transaction.",
+          "default": "now()"
+        },
+        {
+          "name": "transactiontype",
+          "type": "character(1)",
+          "not_null": true,
+          "comment": "W = WorkOrder, S = SalesOrder, P = PurchaseOrder",
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product quantity.",
+          "default": null
+        },
+        {
+          "name": "actualcost",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Product cost.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_TransactionHistory_TransactionType",
+          "type": "c",
+          "definition": "CHECK ((upper((transactiontype)::text) = ANY (ARRAY['W'::text, 'S'::text, 'P'::text])))"
+        },
+        {
+          "name": "FK_TransactionHistory_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_TransactionHistory_TransactionID",
+          "type": "p",
+          "definition": "PRIMARY KEY (transactionid)"
+        }
+      ]
+    },
+    "production.transactionhistoryarchive": {
+      "columns": [
+        {
+          "name": "transactionid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for TransactionHistoryArchive records.",
+          "default": null
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "referenceorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Purchase order, sales order, or work order identification number.",
+          "default": null
+        },
+        {
+          "name": "referenceorderlineid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Line number associated with the purchase order, sales order, or work order.",
+          "default": "0"
+        },
+        {
+          "name": "transactiondate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date and time of the transaction.",
+          "default": "now()"
+        },
+        {
+          "name": "transactiontype",
+          "type": "character(1)",
+          "not_null": true,
+          "comment": "W = Work Order, S = Sales Order, P = Purchase Order",
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product quantity.",
+          "default": null
+        },
+        {
+          "name": "actualcost",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Product cost.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_TransactionHistoryArchive_TransactionType",
+          "type": "c",
+          "definition": "CHECK ((upper((transactiontype)::text) = ANY (ARRAY['W'::text, 'S'::text, 'P'::text])))"
+        },
+        {
+          "name": "PK_TransactionHistoryArchive_TransactionID",
+          "type": "p",
+          "definition": "PRIMARY KEY (transactionid)"
+        }
+      ]
+    },
+    "production.unitmeasure": {
+      "columns": [
+        {
+          "name": "unitmeasurecode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "Primary key.",
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Unit of measure description.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_UnitMeasure_UnitMeasureCode",
+          "type": "p",
+          "definition": "PRIMARY KEY (unitmeasurecode)"
+        }
+      ]
+    },
+    "production.workorder": {
+      "columns": [
+        {
+          "name": "workorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for WorkOrder records.",
+          "default": "nextval('production.workorder_workorderid_seq'::regclass)"
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "orderqty",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product quantity to build.",
+          "default": null
+        },
+        {
+          "name": "scrappedqty",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Quantity that failed inspection.",
+          "default": null
+        },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Work order start date.",
+          "default": null
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Work order end date.",
+          "default": null
+        },
+        {
+          "name": "duedate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Work order due date.",
+          "default": null
+        },
+        {
+          "name": "scrapreasonid",
+          "type": "smallint",
+          "not_null": false,
+          "comment": "Reason for inspection failure.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_WorkOrder_EndDate",
+          "type": "c",
+          "definition": "CHECK (((enddate >= startdate) OR (enddate IS NULL)))"
+        },
+        {
+          "name": "CK_WorkOrder_OrderQty",
+          "type": "c",
+          "definition": "CHECK ((orderqty > 0))"
+        },
+        {
+          "name": "CK_WorkOrder_ScrappedQty",
+          "type": "c",
+          "definition": "CHECK ((scrappedqty >= 0))"
+        },
+        {
+          "name": "FK_WorkOrder_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "FK_WorkOrder_ScrapReason_ScrapReasonID",
+          "type": "f",
+          "definition": "FOREIGN KEY (scrapreasonid) REFERENCES production.scrapreason(scrapreasonid)"
+        },
+        {
+          "name": "PK_WorkOrder_WorkOrderID",
+          "type": "p",
+          "definition": "PRIMARY KEY (workorderid)"
+        }
+      ]
+    },
+    "production.workorderrouting": {
+      "columns": [
+        {
+          "name": "workorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to WorkOrder.WorkOrderID.",
+          "default": null
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "operationsequence",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Primary key. Indicates the manufacturing process sequence.",
+          "default": null
+        },
+        {
+          "name": "locationid",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Manufacturing location where the part is processed. Foreign key to Location.LocationID.",
+          "default": null
+        },
+        {
+          "name": "scheduledstartdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Planned manufacturing start date.",
+          "default": null
+        },
+        {
+          "name": "scheduledenddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Planned manufacturing end date.",
+          "default": null
+        },
+        {
+          "name": "actualstartdate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Actual start date.",
+          "default": null
+        },
+        {
+          "name": "actualenddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Actual end date.",
+          "default": null
+        },
+        {
+          "name": "actualresourcehrs",
+          "type": "numeric(9,4)",
+          "not_null": false,
+          "comment": "Number of manufacturing hours used.",
+          "default": null
+        },
+        {
+          "name": "plannedcost",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Estimated manufacturing cost.",
+          "default": null
+        },
+        {
+          "name": "actualcost",
+          "type": "numeric",
+          "not_null": false,
+          "comment": "Actual manufacturing cost.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_WorkOrderRouting_ActualCost",
+          "type": "c",
+          "definition": "CHECK ((actualcost > 0.00))"
+        },
+        {
+          "name": "CK_WorkOrderRouting_ActualEndDate",
+          "type": "c",
+          "definition": "CHECK (((actualenddate >= actualstartdate) OR (actualenddate IS NULL) OR (actualstartdate IS NULL)))"
+        },
+        {
+          "name": "CK_WorkOrderRouting_ActualResourceHrs",
+          "type": "c",
+          "definition": "CHECK ((actualresourcehrs >= 0.0000))"
+        },
+        {
+          "name": "CK_WorkOrderRouting_PlannedCost",
+          "type": "c",
+          "definition": "CHECK ((plannedcost > 0.00))"
+        },
+        {
+          "name": "CK_WorkOrderRouting_ScheduledEndDate",
+          "type": "c",
+          "definition": "CHECK ((scheduledenddate >= scheduledstartdate))"
+        },
+        {
+          "name": "FK_WorkOrderRouting_Location_LocationID",
+          "type": "f",
+          "definition": "FOREIGN KEY (locationid) REFERENCES production.location(locationid)"
+        },
+        {
+          "name": "FK_WorkOrderRouting_WorkOrder_WorkOrderID",
+          "type": "f",
+          "definition": "FOREIGN KEY (workorderid) REFERENCES production.workorder(workorderid)"
+        },
+        {
+          "name": "PK_WorkOrderRouting_WorkOrderID_ProductID_OperationSequence",
+          "type": "p",
+          "definition": "PRIMARY KEY (workorderid, productid, operationsequence)"
+        }
+      ]
+    },
+    "purchasing.productvendor": {
+      "columns": [
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to Vendor.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "averageleadtime",
+          "type": "integer",
+          "not_null": true,
+          "comment": "The average span of time (in days) between placing an order with the vendor and receiving the purchased product.",
+          "default": null
+        },
+        {
+          "name": "standardprice",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "The vendor's usual selling price.",
+          "default": null
+        },
+        {
+          "name": "lastreceiptcost",
+          "type": "numeric",
+          "not_null": false,
+          "comment": "The selling price when last purchased.",
+          "default": null
+        },
+        {
+          "name": "lastreceiptdate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Date the product was last received by the vendor.",
+          "default": null
+        },
+        {
+          "name": "minorderqty",
+          "type": "integer",
+          "not_null": true,
+          "comment": "The maximum quantity that should be ordered.",
+          "default": null
+        },
+        {
+          "name": "maxorderqty",
+          "type": "integer",
+          "not_null": true,
+          "comment": "The minimum quantity that should be ordered.",
+          "default": null
+        },
+        {
+          "name": "onorderqty",
+          "type": "integer",
+          "not_null": false,
+          "comment": "The quantity currently on order.",
+          "default": null
+        },
+        {
+          "name": "unitmeasurecode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "The product's unit of measure.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_ProductVendor_AverageLeadTime",
+          "type": "c",
+          "definition": "CHECK ((averageleadtime >= 1))"
+        },
+        {
+          "name": "CK_ProductVendor_LastReceiptCost",
+          "type": "c",
+          "definition": "CHECK ((lastreceiptcost > 0.00))"
+        },
+        {
+          "name": "CK_ProductVendor_MaxOrderQty",
+          "type": "c",
+          "definition": "CHECK ((maxorderqty >= 1))"
+        },
+        {
+          "name": "CK_ProductVendor_MinOrderQty",
+          "type": "c",
+          "definition": "CHECK ((minorderqty >= 1))"
+        },
+        {
+          "name": "CK_ProductVendor_OnOrderQty",
+          "type": "c",
+          "definition": "CHECK ((onorderqty >= 0))"
+        },
+        {
+          "name": "CK_ProductVendor_StandardPrice",
+          "type": "c",
+          "definition": "CHECK ((standardprice > 0.00))"
+        },
+        {
+          "name": "FK_ProductVendor_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "FK_ProductVendor_UnitMeasure_UnitMeasureCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (unitmeasurecode) REFERENCES production.unitmeasure(unitmeasurecode)"
+        },
+        {
+          "name": "FK_ProductVendor_Vendor_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES purchasing.vendor(businessentityid)"
+        },
+        {
+          "name": "PK_ProductVendor_ProductID_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (productid, businessentityid)"
+        }
+      ]
+    },
+    "purchasing.purchaseorderdetail": {
+      "columns": [
+        {
+          "name": "purchaseorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to PurchaseOrderHeader.PurchaseOrderID.",
+          "default": null
+        },
+        {
+          "name": "purchaseorderdetailid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. One line number per purchased product.",
+          "default": "nextval('purchasing.purchaseorderdetail_purchaseorderdetailid_seq'::regclass)"
+        },
+        {
+          "name": "duedate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date the product is expected to be received.",
+          "default": null
+        },
+        {
+          "name": "orderqty",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Quantity ordered.",
+          "default": null
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "unitprice",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Vendor's selling price of a single product.",
+          "default": null
+        },
+        {
+          "name": "receivedqty",
+          "type": "numeric(8,2)",
+          "not_null": true,
+          "comment": "Quantity actually received from the vendor.",
+          "default": null
+        },
+        {
+          "name": "rejectedqty",
+          "type": "numeric(8,2)",
+          "not_null": true,
+          "comment": "Quantity rejected during inspection.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_PurchaseOrderDetail_OrderQty",
+          "type": "c",
+          "definition": "CHECK ((orderqty > 0))"
+        },
+        {
+          "name": "CK_PurchaseOrderDetail_ReceivedQty",
+          "type": "c",
+          "definition": "CHECK ((receivedqty >= 0.00))"
+        },
+        {
+          "name": "CK_PurchaseOrderDetail_RejectedQty",
+          "type": "c",
+          "definition": "CHECK ((rejectedqty >= 0.00))"
+        },
+        {
+          "name": "CK_PurchaseOrderDetail_UnitPrice",
+          "type": "c",
+          "definition": "CHECK ((unitprice >= 0.00))"
+        },
+        {
+          "name": "FK_PurchaseOrderDetail_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "FK_PurchaseOrderDetail_PurchaseOrderHeader_PurchaseOrderID",
+          "type": "f",
+          "definition": "FOREIGN KEY (purchaseorderid) REFERENCES purchasing.purchaseorderheader(purchaseorderid)"
+        },
+        {
+          "name": "PK_PurchaseOrderDetail_PurchaseOrderID_PurchaseOrderDetailID",
+          "type": "p",
+          "definition": "PRIMARY KEY (purchaseorderid, purchaseorderdetailid)"
+        }
+      ]
+    },
+    "purchasing.purchaseorderheader": {
+      "columns": [
+        {
+          "name": "purchaseorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key.",
+          "default": "nextval('purchasing.purchaseorderheader_purchaseorderid_seq'::regclass)"
+        },
+        {
+          "name": "revisionnumber",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Incremental number to track changes to the purchase order over time.",
+          "default": "0"
+        },
+        {
+          "name": "status",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Order current status. 1 = Pending; 2 = Approved; 3 = Rejected; 4 = Complete",
+          "default": "1"
+        },
+        {
+          "name": "employeeid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Employee who created the purchase order. Foreign key to Employee.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "vendorid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Vendor with whom the purchase order is placed. Foreign key to Vendor.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "shipmethodid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Shipping method. Foreign key to ShipMethod.ShipMethodID.",
+          "default": null
+        },
+        {
+          "name": "orderdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Purchase order creation date.",
+          "default": "now()"
+        },
+        {
+          "name": "shipdate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Estimated shipment date from the vendor.",
+          "default": null
+        },
+        {
+          "name": "subtotal",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Purchase order subtotal. Computed as SUM(PurchaseOrderDetail.LineTotal)for the appropriate PurchaseOrderID.",
+          "default": "0.00"
+        },
+        {
+          "name": "taxamt",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Tax amount.",
+          "default": "0.00"
+        },
+        {
+          "name": "freight",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Shipping cost.",
+          "default": "0.00"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_PurchaseOrderHeader_Freight",
+          "type": "c",
+          "definition": "CHECK ((freight >= 0.00))"
+        },
+        {
+          "name": "CK_PurchaseOrderHeader_ShipDate",
+          "type": "c",
+          "definition": "CHECK (((shipdate >= orderdate) OR (shipdate IS NULL)))"
+        },
+        {
+          "name": "CK_PurchaseOrderHeader_Status",
+          "type": "c",
+          "definition": "CHECK (((status >= 1) AND (status <= 4)))"
+        },
+        {
+          "name": "CK_PurchaseOrderHeader_SubTotal",
+          "type": "c",
+          "definition": "CHECK ((subtotal >= 0.00))"
+        },
+        {
+          "name": "CK_PurchaseOrderHeader_TaxAmt",
+          "type": "c",
+          "definition": "CHECK ((taxamt >= 0.00))"
+        },
+        {
+          "name": "FK_PurchaseOrderHeader_Employee_EmployeeID",
+          "type": "f",
+          "definition": "FOREIGN KEY (employeeid) REFERENCES humanresources.employee(businessentityid)"
+        },
+        {
+          "name": "FK_PurchaseOrderHeader_ShipMethod_ShipMethodID",
+          "type": "f",
+          "definition": "FOREIGN KEY (shipmethodid) REFERENCES purchasing.shipmethod(shipmethodid)"
+        },
+        {
+          "name": "FK_PurchaseOrderHeader_Vendor_VendorID",
+          "type": "f",
+          "definition": "FOREIGN KEY (vendorid) REFERENCES purchasing.vendor(businessentityid)"
+        },
+        {
+          "name": "PK_PurchaseOrderHeader_PurchaseOrderID",
+          "type": "p",
+          "definition": "PRIMARY KEY (purchaseorderid)"
+        }
+      ]
+    },
+    "purchasing.shipmethod": {
+      "columns": [
+        {
+          "name": "shipmethodid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ShipMethod records.",
+          "default": "nextval('purchasing.shipmethod_shipmethodid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Shipping company name.",
+          "default": null
+        },
+        {
+          "name": "shipbase",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Minimum shipping charge.",
+          "default": "0.00"
+        },
+        {
+          "name": "shiprate",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Shipping charge per pound.",
+          "default": "0.00"
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_ShipMethod_ShipBase",
+          "type": "c",
+          "definition": "CHECK ((shipbase > 0.00))"
+        },
+        {
+          "name": "CK_ShipMethod_ShipRate",
+          "type": "c",
+          "definition": "CHECK ((shiprate > 0.00))"
+        },
+        {
+          "name": "PK_ShipMethod_ShipMethodID",
+          "type": "p",
+          "definition": "PRIMARY KEY (shipmethodid)"
+        }
+      ]
+    },
+    "purchasing.vendor": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for Vendor records.  Foreign key to BusinessEntity.BusinessEntityID",
+          "default": null
+        },
+        {
+          "name": "accountnumber",
+          "type": "\"AccountNumber\"",
+          "not_null": true,
+          "comment": "Vendor account (identification) number.",
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Company name.",
+          "default": null
+        },
+        {
+          "name": "creditrating",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "1 = Superior, 2 = Excellent, 3 = Above average, 4 = Average, 5 = Below average",
+          "default": null
+        },
+        {
+          "name": "preferredvendorstatus",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = Do not use if another vendor is available. 1 = Preferred over other vendors supplying the same product.",
+          "default": "true"
+        },
+        {
+          "name": "activeflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = Vendor no longer used. 1 = Vendor is actively used.",
+          "default": "true"
+        },
+        {
+          "name": "purchasingwebserviceurl",
+          "type": "character varying(1024)",
+          "not_null": false,
+          "comment": "Vendor URL.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_Vendor_CreditRating",
+          "type": "c",
+          "definition": "CHECK (((creditrating >= 1) AND (creditrating <= 5)))"
+        },
+        {
+          "name": "FK_Vendor_BusinessEntity_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.businessentity(businessentityid)"
+        },
+        {
+          "name": "PK_Vendor_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid)"
+        }
+      ]
+    },
+    "sales.countryregioncurrency": {
+      "columns": [
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "not_null": true,
+          "comment": "ISO code for countries and regions. Foreign key to CountryRegion.CountryRegionCode.",
+          "default": null
+        },
+        {
+          "name": "currencycode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "ISO standard currency code. Foreign key to Currency.CurrencyCode.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_CountryRegionCurrency_CountryRegion_CountryRegionCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (countryregioncode) REFERENCES person.countryregion(countryregioncode)"
+        },
+        {
+          "name": "FK_CountryRegionCurrency_Currency_CurrencyCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (currencycode) REFERENCES sales.currency(currencycode)"
+        },
+        {
+          "name": "PK_CountryRegionCurrency_CountryRegionCode_CurrencyCode",
+          "type": "p",
+          "definition": "PRIMARY KEY (countryregioncode, currencycode)"
+        }
+      ]
+    },
+    "sales.creditcard": {
+      "columns": [
+        {
+          "name": "creditcardid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for CreditCard records.",
+          "default": "nextval('sales.creditcard_creditcardid_seq'::regclass)"
+        },
+        {
+          "name": "cardtype",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Credit card name.",
+          "default": null
+        },
+        {
+          "name": "cardnumber",
+          "type": "character varying(25)",
+          "not_null": true,
+          "comment": "Credit card number.",
+          "default": null
+        },
+        {
+          "name": "expmonth",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Credit card expiration month.",
+          "default": null
+        },
+        {
+          "name": "expyear",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Credit card expiration year.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_CreditCard_CreditCardID",
+          "type": "p",
+          "definition": "PRIMARY KEY (creditcardid)"
+        }
+      ]
+    },
+    "sales.currency": {
+      "columns": [
+        {
+          "name": "currencycode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "The ISO code for the Currency.",
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Currency name.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_Currency_CurrencyCode",
+          "type": "p",
+          "definition": "PRIMARY KEY (currencycode)"
+        }
+      ]
+    },
+    "sales.currencyrate": {
+      "columns": [
+        {
+          "name": "currencyrateid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for CurrencyRate records.",
+          "default": "nextval('sales.currencyrate_currencyrateid_seq'::regclass)"
+        },
+        {
+          "name": "currencyratedate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date and time the exchange rate was obtained.",
+          "default": null
+        },
+        {
+          "name": "fromcurrencycode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "Exchange rate was converted from this currency code.",
+          "default": null
+        },
+        {
+          "name": "tocurrencycode",
+          "type": "character(3)",
+          "not_null": true,
+          "comment": "Exchange rate was converted to this currency code.",
+          "default": null
+        },
+        {
+          "name": "averagerate",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Average exchange rate for the day.",
+          "default": null
+        },
+        {
+          "name": "endofdayrate",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Final exchange rate for the day.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_CurrencyRate_Currency_FromCurrencyCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (fromcurrencycode) REFERENCES sales.currency(currencycode)"
+        },
+        {
+          "name": "FK_CurrencyRate_Currency_ToCurrencyCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (tocurrencycode) REFERENCES sales.currency(currencycode)"
+        },
+        {
+          "name": "PK_CurrencyRate_CurrencyRateID",
+          "type": "p",
+          "definition": "PRIMARY KEY (currencyrateid)"
+        }
+      ]
+    },
+    "sales.customer": {
+      "columns": [
+        {
+          "name": "customerid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key.",
+          "default": "nextval('sales.customer_customerid_seq'::regclass)"
+        },
+        {
+          "name": "personid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Foreign key to Person.BusinessEntityID",
+          "default": null
+        },
+        {
+          "name": "storeid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Foreign key to Store.BusinessEntityID",
+          "default": null
+        },
+        {
+          "name": "territoryid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "ID of the territory in which the customer is located. Foreign key to SalesTerritory.SalesTerritoryID.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_Customer_Person_PersonID",
+          "type": "f",
+          "definition": "FOREIGN KEY (personid) REFERENCES person.person(businessentityid)"
+        },
+        {
+          "name": "FK_Customer_SalesTerritory_TerritoryID",
+          "type": "f",
+          "definition": "FOREIGN KEY (territoryid) REFERENCES sales.salesterritory(territoryid)"
+        },
+        {
+          "name": "FK_Customer_Store_StoreID",
+          "type": "f",
+          "definition": "FOREIGN KEY (storeid) REFERENCES sales.store(businessentityid)"
+        },
+        {
+          "name": "PK_Customer_CustomerID",
+          "type": "p",
+          "definition": "PRIMARY KEY (customerid)"
+        }
+      ]
+    },
+    "sales.personcreditcard": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Business entity identification number. Foreign key to Person.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "creditcardid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Credit card identification number. Foreign key to CreditCard.CreditCardID.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_PersonCreditCard_CreditCard_CreditCardID",
+          "type": "f",
+          "definition": "FOREIGN KEY (creditcardid) REFERENCES sales.creditcard(creditcardid)"
+        },
+        {
+          "name": "FK_PersonCreditCard_Person_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.person(businessentityid)"
+        },
+        {
+          "name": "PK_PersonCreditCard_BusinessEntityID_CreditCardID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, creditcardid)"
+        }
+      ]
+    },
+    "sales.salesorderdetail": {
+      "columns": [
+        {
+          "name": "salesorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to SalesOrderHeader.SalesOrderID.",
+          "default": null
+        },
+        {
+          "name": "salesorderdetailid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. One incremental unique number per product sold.",
+          "default": "nextval('sales.salesorderdetail_salesorderdetailid_seq'::regclass)"
+        },
+        {
+          "name": "carriertrackingnumber",
+          "type": "character varying(25)",
+          "not_null": false,
+          "comment": "Shipment tracking number supplied by the shipper.",
+          "default": null
+        },
+        {
+          "name": "orderqty",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Quantity ordered per product.",
+          "default": null
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product sold to customer. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "specialofferid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Promotional code. Foreign key to SpecialOffer.SpecialOfferID.",
+          "default": null
+        },
+        {
+          "name": "unitprice",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Selling price of a single product.",
+          "default": null
+        },
+        {
+          "name": "unitpricediscount",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Discount amount.",
+          "default": "0.0"
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SalesOrderDetail_OrderQty",
+          "type": "c",
+          "definition": "CHECK ((orderqty > 0))"
+        },
+        {
+          "name": "CK_SalesOrderDetail_UnitPrice",
+          "type": "c",
+          "definition": "CHECK ((unitprice >= 0.00))"
+        },
+        {
+          "name": "CK_SalesOrderDetail_UnitPriceDiscount",
+          "type": "c",
+          "definition": "CHECK ((unitpricediscount >= 0.00))"
+        },
+        {
+          "name": "FK_SalesOrderDetail_SalesOrderHeader_SalesOrderID",
+          "type": "f",
+          "definition": "FOREIGN KEY (salesorderid) REFERENCES sales.salesorderheader(salesorderid) ON DELETE CASCADE"
+        },
+        {
+          "name": "FK_SalesOrderDetail_SpecialOfferProduct_SpecialOfferIDProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (specialofferid, productid) REFERENCES sales.specialofferproduct(specialofferid, productid)"
+        },
+        {
+          "name": "PK_SalesOrderDetail_SalesOrderID_SalesOrderDetailID",
+          "type": "p",
+          "definition": "PRIMARY KEY (salesorderid, salesorderdetailid)"
+        }
+      ]
+    },
+    "sales.salesorderheader": {
+      "columns": [
+        {
+          "name": "salesorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key.",
+          "default": "nextval('sales.salesorderheader_salesorderid_seq'::regclass)"
+        },
+        {
+          "name": "revisionnumber",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Incremental number to track changes to the sales order over time.",
+          "default": "0"
+        },
+        {
+          "name": "orderdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Dates the sales order was created.",
+          "default": "now()"
+        },
+        {
+          "name": "duedate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date the order is due to the customer.",
+          "default": null
+        },
+        {
+          "name": "shipdate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Date the order was shipped to the customer.",
+          "default": null
+        },
+        {
+          "name": "status",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "Order current status. 1 = In process; 2 = Approved; 3 = Backordered; 4 = Rejected; 5 = Shipped; 6 = Cancelled",
+          "default": "1"
+        },
+        {
+          "name": "onlineorderflag",
+          "type": "\"Flag\"",
+          "not_null": true,
+          "comment": "0 = Order placed by sales person. 1 = Order placed online by customer.",
+          "default": "true"
+        },
+        {
+          "name": "purchaseordernumber",
+          "type": "\"OrderNumber\"",
+          "not_null": false,
+          "comment": "Customer purchase order number reference.",
+          "default": null
+        },
+        {
+          "name": "accountnumber",
+          "type": "\"AccountNumber\"",
+          "not_null": false,
+          "comment": "Financial accounting number reference.",
+          "default": null
+        },
+        {
+          "name": "customerid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Customer identification number. Foreign key to Customer.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "salespersonid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Sales person who created the sales order. Foreign key to SalesPerson.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "territoryid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Territory in which the sale was made. Foreign key to SalesTerritory.SalesTerritoryID.",
+          "default": null
+        },
+        {
+          "name": "billtoaddressid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Customer billing address. Foreign key to Address.AddressID.",
+          "default": null
+        },
+        {
+          "name": "shiptoaddressid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Customer shipping address. Foreign key to Address.AddressID.",
+          "default": null
+        },
+        {
+          "name": "shipmethodid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Shipping method. Foreign key to ShipMethod.ShipMethodID.",
+          "default": null
+        },
+        {
+          "name": "creditcardid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Credit card identification number. Foreign key to CreditCard.CreditCardID.",
+          "default": null
+        },
+        {
+          "name": "creditcardapprovalcode",
+          "type": "character varying(15)",
+          "not_null": false,
+          "comment": "Approval code provided by the credit card company.",
+          "default": null
+        },
+        {
+          "name": "currencyrateid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Currency exchange rate used. Foreign key to CurrencyRate.CurrencyRateID.",
+          "default": null
+        },
+        {
+          "name": "subtotal",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Sales subtotal. Computed as SUM(SalesOrderDetail.LineTotal)for the appropriate SalesOrderID.",
+          "default": "0.00"
+        },
+        {
+          "name": "taxamt",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Tax amount.",
+          "default": "0.00"
+        },
+        {
+          "name": "freight",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Shipping cost.",
+          "default": "0.00"
+        },
+        {
+          "name": "totaldue",
+          "type": "numeric",
+          "not_null": false,
+          "comment": "Total due from customer. Computed as Subtotal + TaxAmt + Freight.",
+          "default": null
+        },
+        {
+          "name": "comment",
+          "type": "character varying(128)",
+          "not_null": false,
+          "comment": "Sales representative comments.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SalesOrderHeader_DueDate",
+          "type": "c",
+          "definition": "CHECK ((duedate >= orderdate))"
+        },
+        {
+          "name": "CK_SalesOrderHeader_Freight",
+          "type": "c",
+          "definition": "CHECK ((freight >= 0.00))"
+        },
+        {
+          "name": "CK_SalesOrderHeader_ShipDate",
+          "type": "c",
+          "definition": "CHECK (((shipdate >= orderdate) OR (shipdate IS NULL)))"
+        },
+        {
+          "name": "CK_SalesOrderHeader_Status",
+          "type": "c",
+          "definition": "CHECK (((status >= 0) AND (status <= 8)))"
+        },
+        {
+          "name": "CK_SalesOrderHeader_SubTotal",
+          "type": "c",
+          "definition": "CHECK ((subtotal >= 0.00))"
+        },
+        {
+          "name": "CK_SalesOrderHeader_TaxAmt",
+          "type": "c",
+          "definition": "CHECK ((taxamt >= 0.00))"
+        },
+        {
+          "name": "FK_SalesOrderHeader_Address_BillToAddressID",
+          "type": "f",
+          "definition": "FOREIGN KEY (billtoaddressid) REFERENCES person.address(addressid)"
+        },
+        {
+          "name": "FK_SalesOrderHeader_Address_ShipToAddressID",
+          "type": "f",
+          "definition": "FOREIGN KEY (shiptoaddressid) REFERENCES person.address(addressid)"
+        },
+        {
+          "name": "FK_SalesOrderHeader_CreditCard_CreditCardID",
+          "type": "f",
+          "definition": "FOREIGN KEY (creditcardid) REFERENCES sales.creditcard(creditcardid)"
+        },
+        {
+          "name": "FK_SalesOrderHeader_CurrencyRate_CurrencyRateID",
+          "type": "f",
+          "definition": "FOREIGN KEY (currencyrateid) REFERENCES sales.currencyrate(currencyrateid)"
+        },
+        {
+          "name": "FK_SalesOrderHeader_Customer_CustomerID",
+          "type": "f",
+          "definition": "FOREIGN KEY (customerid) REFERENCES sales.customer(customerid)"
+        },
+        {
+          "name": "FK_SalesOrderHeader_SalesPerson_SalesPersonID",
+          "type": "f",
+          "definition": "FOREIGN KEY (salespersonid) REFERENCES sales.salesperson(businessentityid)"
+        },
+        {
+          "name": "FK_SalesOrderHeader_SalesTerritory_TerritoryID",
+          "type": "f",
+          "definition": "FOREIGN KEY (territoryid) REFERENCES sales.salesterritory(territoryid)"
+        },
+        {
+          "name": "FK_SalesOrderHeader_ShipMethod_ShipMethodID",
+          "type": "f",
+          "definition": "FOREIGN KEY (shipmethodid) REFERENCES purchasing.shipmethod(shipmethodid)"
+        },
+        {
+          "name": "PK_SalesOrderHeader_SalesOrderID",
+          "type": "p",
+          "definition": "PRIMARY KEY (salesorderid)"
+        }
+      ]
+    },
+    "sales.salesorderheadersalesreason": {
+      "columns": [
+        {
+          "name": "salesorderid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to SalesOrderHeader.SalesOrderID.",
+          "default": null
+        },
+        {
+          "name": "salesreasonid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to SalesReason.SalesReasonID.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_SalesOrderHeaderSalesReason_SalesOrderHeader_SalesOrderID",
+          "type": "f",
+          "definition": "FOREIGN KEY (salesorderid) REFERENCES sales.salesorderheader(salesorderid) ON DELETE CASCADE"
+        },
+        {
+          "name": "FK_SalesOrderHeaderSalesReason_SalesReason_SalesReasonID",
+          "type": "f",
+          "definition": "FOREIGN KEY (salesreasonid) REFERENCES sales.salesreason(salesreasonid)"
+        },
+        {
+          "name": "PK_SalesOrderHeaderSalesReason_SalesOrderID_SalesReasonID",
+          "type": "p",
+          "definition": "PRIMARY KEY (salesorderid, salesreasonid)"
+        }
+      ]
+    },
+    "sales.salesperson": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for SalesPerson records. Foreign key to Employee.BusinessEntityID",
+          "default": null
+        },
+        {
+          "name": "territoryid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Territory currently assigned to. Foreign key to SalesTerritory.SalesTerritoryID.",
+          "default": null
+        },
+        {
+          "name": "salesquota",
+          "type": "numeric",
+          "not_null": false,
+          "comment": "Projected yearly sales.",
+          "default": null
+        },
+        {
+          "name": "bonus",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Bonus due if quota is met.",
+          "default": "0.00"
+        },
+        {
+          "name": "commissionpct",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Commision percent received per sale.",
+          "default": "0.00"
+        },
+        {
+          "name": "salesytd",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Sales total year to date.",
+          "default": "0.00"
+        },
+        {
+          "name": "saleslastyear",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Sales total of previous year.",
+          "default": "0.00"
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SalesPerson_Bonus",
+          "type": "c",
+          "definition": "CHECK ((bonus >= 0.00))"
+        },
+        {
+          "name": "CK_SalesPerson_CommissionPct",
+          "type": "c",
+          "definition": "CHECK ((commissionpct >= 0.00))"
+        },
+        {
+          "name": "CK_SalesPerson_SalesLastYear",
+          "type": "c",
+          "definition": "CHECK ((saleslastyear >= 0.00))"
+        },
+        {
+          "name": "CK_SalesPerson_SalesQuota",
+          "type": "c",
+          "definition": "CHECK ((salesquota > 0.00))"
+        },
+        {
+          "name": "CK_SalesPerson_SalesYTD",
+          "type": "c",
+          "definition": "CHECK ((salesytd >= 0.00))"
+        },
+        {
+          "name": "FK_SalesPerson_Employee_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES humanresources.employee(businessentityid)"
+        },
+        {
+          "name": "FK_SalesPerson_SalesTerritory_TerritoryID",
+          "type": "f",
+          "definition": "FOREIGN KEY (territoryid) REFERENCES sales.salesterritory(territoryid)"
+        },
+        {
+          "name": "PK_SalesPerson_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid)"
+        }
+      ]
+    },
+    "sales.salespersonquotahistory": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Sales person identification number. Foreign key to SalesPerson.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "quotadate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Sales quota date.",
+          "default": null
+        },
+        {
+          "name": "salesquota",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Sales quota amount.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SalesPersonQuotaHistory_SalesQuota",
+          "type": "c",
+          "definition": "CHECK ((salesquota > 0.00))"
+        },
+        {
+          "name": "FK_SalesPersonQuotaHistory_SalesPerson_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES sales.salesperson(businessentityid)"
+        },
+        {
+          "name": "PK_SalesPersonQuotaHistory_BusinessEntityID_QuotaDate",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, quotadate)"
+        }
+      ]
+    },
+    "sales.salesreason": {
+      "columns": [
+        {
+          "name": "salesreasonid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for SalesReason records.",
+          "default": "nextval('sales.salesreason_salesreasonid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Sales reason description.",
+          "default": null
+        },
+        {
+          "name": "reasontype",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Category the sales reason belongs to.",
+          "default": null
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "PK_SalesReason_SalesReasonID",
+          "type": "p",
+          "definition": "PRIMARY KEY (salesreasonid)"
+        }
+      ]
+    },
+    "sales.salestaxrate": {
+      "columns": [
+        {
+          "name": "salestaxrateid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for SalesTaxRate records.",
+          "default": "nextval('sales.salestaxrate_salestaxrateid_seq'::regclass)"
+        },
+        {
+          "name": "stateprovinceid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "State, province, or country/region the sales tax applies to.",
+          "default": null
+        },
+        {
+          "name": "taxtype",
+          "type": "smallint",
+          "not_null": true,
+          "comment": "1 = Tax applied to retail transactions, 2 = Tax applied to wholesale transactions, 3 = Tax applied to all sales (retail and wholesale) transactions.",
+          "default": null
+        },
+        {
+          "name": "taxrate",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Tax rate amount.",
+          "default": "0.00"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Tax rate description.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SalesTaxRate_TaxType",
+          "type": "c",
+          "definition": "CHECK (((taxtype >= 1) AND (taxtype <= 3)))"
+        },
+        {
+          "name": "FK_SalesTaxRate_StateProvince_StateProvinceID",
+          "type": "f",
+          "definition": "FOREIGN KEY (stateprovinceid) REFERENCES person.stateprovince(stateprovinceid)"
+        },
+        {
+          "name": "PK_SalesTaxRate_SalesTaxRateID",
+          "type": "p",
+          "definition": "PRIMARY KEY (salestaxrateid)"
+        }
+      ]
+    },
+    "sales.salesterritory": {
+      "columns": [
+        {
+          "name": "territoryid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for SalesTerritory records.",
+          "default": "nextval('sales.salesterritory_territoryid_seq'::regclass)"
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Sales territory description",
+          "default": null
+        },
+        {
+          "name": "countryregioncode",
+          "type": "character varying(3)",
+          "not_null": true,
+          "comment": "ISO standard country or region code. Foreign key to CountryRegion.CountryRegionCode.",
+          "default": null
+        },
+        {
+          "name": "group",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Geographic area to which the sales territory belong.",
+          "default": null
+        },
+        {
+          "name": "salesytd",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Sales in the territory year to date.",
+          "default": "0.00"
+        },
+        {
+          "name": "saleslastyear",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Sales in the territory the previous year.",
+          "default": "0.00"
+        },
+        {
+          "name": "costytd",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Business costs in the territory year to date.",
+          "default": "0.00"
+        },
+        {
+          "name": "costlastyear",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Business costs in the territory the previous year.",
+          "default": "0.00"
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SalesTerritory_CostLastYear",
+          "type": "c",
+          "definition": "CHECK ((costlastyear >= 0.00))"
+        },
+        {
+          "name": "CK_SalesTerritory_CostYTD",
+          "type": "c",
+          "definition": "CHECK ((costytd >= 0.00))"
+        },
+        {
+          "name": "CK_SalesTerritory_SalesLastYear",
+          "type": "c",
+          "definition": "CHECK ((saleslastyear >= 0.00))"
+        },
+        {
+          "name": "CK_SalesTerritory_SalesYTD",
+          "type": "c",
+          "definition": "CHECK ((salesytd >= 0.00))"
+        },
+        {
+          "name": "FK_SalesTerritory_CountryRegion_CountryRegionCode",
+          "type": "f",
+          "definition": "FOREIGN KEY (countryregioncode) REFERENCES person.countryregion(countryregioncode)"
+        },
+        {
+          "name": "PK_SalesTerritory_TerritoryID",
+          "type": "p",
+          "definition": "PRIMARY KEY (territoryid)"
+        }
+      ]
+    },
+    "sales.salesterritoryhistory": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. The sales rep.  Foreign key to SalesPerson.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "territoryid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Territory identification number. Foreign key to SalesTerritory.SalesTerritoryID.",
+          "default": null
+        },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Primary key. Date the sales representive started work in the territory.",
+          "default": null
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "not_null": false,
+          "comment": "Date the sales representative left work in the territory.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SalesTerritoryHistory_EndDate",
+          "type": "c",
+          "definition": "CHECK (((enddate >= startdate) OR (enddate IS NULL)))"
+        },
+        {
+          "name": "FK_SalesTerritoryHistory_SalesPerson_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES sales.salesperson(businessentityid)"
+        },
+        {
+          "name": "FK_SalesTerritoryHistory_SalesTerritory_TerritoryID",
+          "type": "f",
+          "definition": "FOREIGN KEY (territoryid) REFERENCES sales.salesterritory(territoryid)"
+        },
+        {
+          "name": "PK_SalesTerritoryHistory_BusinessEntityID_StartDate_TerritoryID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid, startdate, territoryid)"
+        }
+      ]
+    },
+    "sales.shoppingcartitem": {
+      "columns": [
+        {
+          "name": "shoppingcartitemid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for ShoppingCartItem records.",
+          "default": "nextval('sales.shoppingcartitem_shoppingcartitemid_seq'::regclass)"
+        },
+        {
+          "name": "shoppingcartid",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Shopping cart identification number.",
+          "default": null
+        },
+        {
+          "name": "quantity",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product quantity ordered.",
+          "default": "1"
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product ordered. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "datecreated",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Date the time the record was created.",
+          "default": "now()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_ShoppingCartItem_Quantity",
+          "type": "c",
+          "definition": "CHECK ((quantity >= 1))"
+        },
+        {
+          "name": "FK_ShoppingCartItem_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "PK_ShoppingCartItem_ShoppingCartItemID",
+          "type": "p",
+          "definition": "PRIMARY KEY (shoppingcartitemid)"
+        }
+      ]
+    },
+    "sales.specialoffer": {
+      "columns": [
+        {
+          "name": "specialofferid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for SpecialOffer records.",
+          "default": "nextval('sales.specialoffer_specialofferid_seq'::regclass)"
+        },
+        {
+          "name": "description",
+          "type": "character varying(255)",
+          "not_null": true,
+          "comment": "Discount description.",
+          "default": null
+        },
+        {
+          "name": "discountpct",
+          "type": "numeric",
+          "not_null": true,
+          "comment": "Discount precentage.",
+          "default": "0.00"
+        },
+        {
+          "name": "type",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Discount type category.",
+          "default": null
+        },
+        {
+          "name": "category",
+          "type": "character varying(50)",
+          "not_null": true,
+          "comment": "Group the discount applies to such as Reseller or Customer.",
+          "default": null
+        },
+        {
+          "name": "startdate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Discount start date.",
+          "default": null
+        },
+        {
+          "name": "enddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": "Discount end date.",
+          "default": null
+        },
+        {
+          "name": "minqty",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Minimum discount percent allowed.",
+          "default": "0"
+        },
+        {
+          "name": "maxqty",
+          "type": "integer",
+          "not_null": false,
+          "comment": "Maximum discount percent allowed.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "CK_SpecialOffer_DiscountPct",
+          "type": "c",
+          "definition": "CHECK ((discountpct >= 0.00))"
+        },
+        {
+          "name": "CK_SpecialOffer_EndDate",
+          "type": "c",
+          "definition": "CHECK ((enddate >= startdate))"
+        },
+        {
+          "name": "CK_SpecialOffer_MaxQty",
+          "type": "c",
+          "definition": "CHECK ((maxqty >= 0))"
+        },
+        {
+          "name": "CK_SpecialOffer_MinQty",
+          "type": "c",
+          "definition": "CHECK ((minqty >= 0))"
+        },
+        {
+          "name": "PK_SpecialOffer_SpecialOfferID",
+          "type": "p",
+          "definition": "PRIMARY KEY (specialofferid)"
+        }
+      ]
+    },
+    "sales.specialofferproduct": {
+      "columns": [
+        {
+          "name": "specialofferid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key for SpecialOfferProduct records.",
+          "default": null
+        },
+        {
+          "name": "productid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Product identification number. Foreign key to Product.ProductID.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_SpecialOfferProduct_Product_ProductID",
+          "type": "f",
+          "definition": "FOREIGN KEY (productid) REFERENCES production.product(productid)"
+        },
+        {
+          "name": "FK_SpecialOfferProduct_SpecialOffer_SpecialOfferID",
+          "type": "f",
+          "definition": "FOREIGN KEY (specialofferid) REFERENCES sales.specialoffer(specialofferid)"
+        },
+        {
+          "name": "PK_SpecialOfferProduct_SpecialOfferID_ProductID",
+          "type": "p",
+          "definition": "PRIMARY KEY (specialofferid, productid)"
+        }
+      ]
+    },
+    "sales.store": {
+      "columns": [
+        {
+          "name": "businessentityid",
+          "type": "integer",
+          "not_null": true,
+          "comment": "Primary key. Foreign key to Customer.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "name",
+          "type": "\"Name\"",
+          "not_null": true,
+          "comment": "Name of the store.",
+          "default": null
+        },
+        {
+          "name": "salespersonid",
+          "type": "integer",
+          "not_null": false,
+          "comment": "ID of the sales person assigned to the customer. Foreign key to SalesPerson.BusinessEntityID.",
+          "default": null
+        },
+        {
+          "name": "demographics",
+          "type": "xml",
+          "not_null": false,
+          "comment": "Demographic informationg about the store such as the number of employees, annual sales and store type.",
+          "default": null
+        },
+        {
+          "name": "rowguid",
+          "type": "uuid",
+          "not_null": true,
+          "comment": null,
+          "default": "uuid_generate_v1()"
+        },
+        {
+          "name": "modifieddate",
+          "type": "timestamp without time zone",
+          "not_null": true,
+          "comment": null,
+          "default": "now()"
+        }
+      ],
+      "constraints": [
+        {
+          "name": "FK_Store_BusinessEntity_BusinessEntityID",
+          "type": "f",
+          "definition": "FOREIGN KEY (businessentityid) REFERENCES person.businessentity(businessentityid)"
+        },
+        {
+          "name": "FK_Store_SalesPerson_SalesPersonID",
+          "type": "f",
+          "definition": "FOREIGN KEY (salespersonid) REFERENCES sales.salesperson(businessentityid)"
+        },
+        {
+          "name": "PK_Store_BusinessEntityID",
+          "type": "p",
+          "definition": "PRIMARY KEY (businessentityid)"
+        }
+      ]
+    }
+  },
+  "checks": {
+    "sales_dates": {
+      "columns": [
+        "min",
+        "max",
+        "count"
+      ],
+      "rows": [
+        [
+          "2022-05-30 00:00:00",
+          "2025-06-29 00:00:00",
+          31465
+        ]
+      ]
+    },
+    "purchase_dates": {
+      "columns": [
+        "min",
+        "max",
+        "count"
+      ],
+      "rows": [
+        [
+          "2022-04-15 00:00:00",
+          "2025-09-21 00:00:00",
+          4012
+        ]
+      ]
+    },
+    "quota_dates": {
+      "columns": [
+        "min",
+        "max",
+        "count"
+      ],
+      "rows": [
+        [
+          "2022-05-30 00:00:00",
+          "2025-02-28 00:00:00",
+          163
+        ]
+      ]
+    },
+    "sales_statuses": {
+      "columns": [
+        "status",
+        "count"
+      ],
+      "rows": [
+        [
+          5,
+          31465
+        ]
+      ]
+    },
+    "purchase_statuses": {
+      "columns": [
+        "status",
+        "count"
+      ],
+      "rows": [
+        [
+          1,
+          225
+        ],
+        [
+          2,
+          12
+        ],
+        [
+          3,
+          86
+        ],
+        [
+          4,
+          3689
+        ]
+      ]
+    },
+    "online_order_flag": {
+      "columns": [
+        "onlineorderflag",
+        "count"
+      ],
+      "rows": [
+        [
+          "false",
+          3806
+        ],
+        [
+          "true",
+          27659
+        ]
+      ]
+    },
+    "employee_flags": {
+      "columns": [
+        "currentflag",
+        "salariedflag",
+        "count"
+      ],
+      "rows": [
+        [
+          "true",
+          "false",
+          238
+        ],
+        [
+          "true",
+          "true",
+          52
+        ]
+      ]
+    },
+    "employee_department_grain": {
+      "columns": [
+        "rows",
+        "people"
+      ],
+      "rows": [
+        [
+          290,
+          290
+        ]
+      ]
+    },
+    "employee_pay_ties": {
+      "columns": [
+        "count"
+      ],
+      "rows": [
+        [
+          0
+        ]
+      ]
+    },
+    "sales_total_formula": {
+      "columns": [
+        "orders",
+        "mismatches"
+      ],
+      "rows": [
+        [
+          31465,
+          0
+        ]
+      ]
+    },
+    "sales_detail_formula": {
+      "error": "column \"linetotal\" does not exist\nLINE 1: ...ECT COUNT(*) AS lines, COUNT(*) FILTER (WHERE ABS(linetotal-...\n                                                             ^"
+    },
+    "sales_header_detail_formula": {
+      "error": "column \"linetotal\" does not exist\nLINE 1: ....salesorderheader h JOIN (SELECT salesorderid,SUM(linetotal)...\n                                                             ^"
+    },
+    "purchase_detail_formula": {
+      "error": "column \"linetotal\" does not exist\nLINE 1: ...ECT COUNT(*) AS lines, COUNT(*) FILTER (WHERE ABS(linetotal-...\n                                                             ^"
+    },
+    "purchase_receipts_formula": {
+      "error": "column \"stockedqty\" does not exist\nLINE 1: ...ECT COUNT(*) AS lines, COUNT(*) FILTER (WHERE ABS(stockedqty...\n                                                             ^"
+    },
+    "customer_types": {
+      "columns": [
+        "has_person",
+        "has_store",
+        "count"
+      ],
+      "rows": [
+        [
+          false,
+          true,
+          701
+        ],
+        [
+          true,
+          false,
+          18484
+        ],
+        [
+          true,
+          true,
+          635
+        ]
+      ]
+    },
+    "salesperson_territories": {
+      "columns": [
+        "people",
+        "null_territory"
+      ],
+      "rows": [
+        [
+          17,
+          3
+        ]
+      ]
+    },
+    "product_inventory_grain": {
+      "columns": [
+        "count",
+        "count",
+        "count",
+        "sum"
+      ],
+      "rows": [
+        [
+          1069,
+          1069,
+          432,
+          335974
+        ]
+      ]
+    },
+    "product_flags": {
+      "columns": [
+        "finishedgoodsflag",
+        "count"
+      ],
+      "rows": [
+        [
+          "false",
+          209
+        ],
+        [
+          "true",
+          295
+        ]
+      ]
+    },
+    "sales_person_stored_dates": {
+      "columns": [
+        "min",
+        "max"
+      ],
+      "rows": [
+        [
+          "2021-12-27 00:00:00",
+          "2024-05-22 00:00:00"
+        ]
+      ]
+    },
+    "territory_stored_dates": {
+      "columns": [
+        "min",
+        "max"
+      ],
+      "rows": [
+        [
+          "2019-04-30 00:00:00",
+          "2019-04-30 00:00:00"
+        ]
+      ]
+    },
+    "workorder_formula": {
+      "error": "column \"stockedqty\" does not exist\nLINE 1: SELECT COUNT(*),COUNT(*) FILTER(WHERE stockedqty<>orderqty-s...\n                                              ^"
+    },
+    "transactions": {
+      "columns": [
+        "transactiontype",
+        "count"
+      ],
+      "rows": [
+        [
+          "P",
+          7866
+        ],
+        [
+          "S",
+          74575
+        ],
+        [
+          "W",
+          31002
+        ]
+      ]
+    },
+    "sales_computed_detail_reconciliation": {
+      "columns": [
+        "orders",
+        "mismatches",
+        "max_difference"
+      ],
+      "rows": [
+        [
+          31465,
+          0,
+          "0.00005000"
+        ]
+      ]
+    },
+    "purchase_computed_detail_reconciliation": {
+      "columns": [
+        "orders",
+        "mismatches",
+        "max_difference"
+      ],
+      "rows": [
+        [
+          4012,
+          0,
+          "0.0000"
+        ]
+      ]
+    },
+    "sales_years": {
+      "columns": [
+        "extract",
+        "min",
+        "max",
+        "count"
+      ],
+      "rows": [
+        [
+          2022,
+          "2022-05-30 00:00:00",
+          "2022-12-31 00:00:00",
+          1692
+        ],
+        [
+          2023,
+          "2023-01-01 00:00:00",
+          "2023-12-31 00:00:00",
+          3830
+        ],
+        [
+          2024,
+          "2024-01-01 00:00:00",
+          "2024-12-31 00:00:00",
+          14244
+        ],
+        [
+          2025,
+          "2025-01-01 00:00:00",
+          "2025-06-29 00:00:00",
+          11699
+        ]
+      ]
+    },
+    "product_discount_range": {
+      "columns": [
+        "min",
+        "max",
+        "count"
+      ],
+      "rows": [
+        [
+          "0.0000",
+          "0.4000",
+          0
+        ]
+      ]
+    },
+    "purchase_negative_receipts": {
+      "columns": [
+        "count"
+      ],
+      "rows": [
+        [
+          0
+        ]
+      ]
+    }
+  }
+}

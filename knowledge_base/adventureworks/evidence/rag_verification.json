@@ -1,0 +1,217 @@
+{
+  "index": {
+    "table": "querymind_business_knowledge",
+    "namespace": "adventureworks",
+    "rows": 66,
+    "active_chunks": 66,
+    "documents": 34,
+    "min_dimensions": 1024,
+    "max_dimensions": 1024,
+    "model": "BAAI/bge-m3"
+  },
+  "retrieval": [
+    {
+      "query": "订单商品销售额和含税运应收总额有什么区别？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_02_sales_amount",
+          "title": "订单商品销售额、税费、运费与应收总额 / 定义与计算",
+          "similarity": 0.748
+        },
+        {
+          "document_id": "sql_02_sales_amount",
+          "title": "2024 年已发货订单的商品金额、税费、运费和应收总额分别是多少？ / 完整 SQL 示例及适用口径",
+          "similarity": 0.7465
+        },
+        {
+          "document_id": "aw_pg_12_purchasing",
+          "title": "采购订单金额、完成状态与供应商 / 实体与金额",
+          "similarity": 0.6484
+        },
+        {
+          "document_id": "sql_05_category_sales",
+          "title": "2024 年已发货商品按大分类汇总销量、折后销售额和加权成交单价 / 完整 SQL 示例及适用口径",
+          "similarity": 0.6279
+        }
+      ]
+    },
+    {
+      "query": "员工薪酬历史表中的 rate 是时薪还是月薪？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_15_employee_hourly_pay",
+          "title": "员工最近时薪、薪酬频次与部门平均值 / 字段含义",
+          "similarity": 0.7511
+        },
+        {
+          "document_id": "sql_15_department_hourly_pay",
+          "title": "当前部门在职员工的最近时薪平均值，以及参与平均的人数 / 完整 SQL 示例及适用口径",
+          "similarity": 0.7137
+        },
+        {
+          "document_id": "aw_pg_14_current_employee_department",
+          "title": "当前在职员工、当前部门与人数统计 / 历史查询边界",
+          "similarity": 0.5491
+        },
+        {
+          "document_id": "sql_14_department_headcount",
+          "title": "每个部门当前在职员工数，包括零人部门 / 完整 SQL 示例及适用口径",
+          "similarity": 0.548
+        }
+      ]
+    },
+    {
+      "query": "一个产品有多个库存位置，库存数量应该如何汇总？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_10_inventory",
+          "title": "库存快照、库位汇总与补货阈值 / 统计粒度与公式",
+          "similarity": 0.6975
+        },
+        {
+          "document_id": "sql_10_inventory_alert",
+          "title": "列出有库存记录且总数量不高于补货点的产品 / 完整 SQL 示例及适用口径",
+          "similarity": 0.6885
+        },
+        {
+          "document_id": "sql_05_category_sales",
+          "title": "2024 年已发货商品按大分类汇总销量、折后销售额和加权成交单价 / 完整 SQL 示例及适用口径",
+          "similarity": 0.6095
+        },
+        {
+          "document_id": "sql_12_supplier_purchases",
+          "title": "按供应商汇总 2024 年下单且状态为已完成的采购订单金额 / 完整 SQL 示例及适用口径",
+          "similarity": 0.601
+        }
+      ]
+    },
+    {
+      "query": "为什么查询 sales.salesorderdetail.linetotal 报字段不存在？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "sql_01_data_coverage",
+          "title": "核对销售订单数据的日期范围和行数 / 完整 SQL 示例及适用口径",
+          "similarity": 0.6278
+        },
+        {
+          "document_id": "aw_pg_01_environment",
+          "title": "数据库范围、版本差异与数据覆盖 / 已核实的导入差异",
+          "similarity": 0.6213
+        },
+        {
+          "document_id": "sql_16_no_orders",
+          "title": "统计 2024 年没有已发货订单的客户主数据数量 / 完整 SQL 示例及适用口径",
+          "similarity": 0.6115
+        },
+        {
+          "document_id": "aw_pg_07_salesperson_snapshot",
+          "title": "销售人员、年初至今字段与动态业绩 / 人员与字段",
+          "similarity": 0.6069
+        }
+      ]
+    },
+    {
+      "query": "采购拒收比例应该用什么公式计算？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "sql_13_receipt_quality",
+          "title": "按供应商汇总 2024 年下单的已完成采购订单明细累计接收量和加权拒收百分比 / 完整 SQL 示例及适用口径",
+          "similarity": 0.7435
+        },
+        {
+          "document_id": "aw_pg_13_receipts_quality",
+          "title": "采购接收数量、拒收数量与加权拒收比例 / 数量与比例",
+          "similarity": 0.73
+        },
+        {
+          "document_id": "sql_12_supplier_purchases",
+          "title": "按供应商汇总 2024 年下单且状态为已完成的采购订单金额 / 完整 SQL 示例及适用口径",
+          "similarity": 0.6043
+        },
+        {
+          "document_id": "sql_02_sales_amount",
+          "title": "2024 年已发货订单的商品金额、税费、运费和应收总额分别是多少？ / 完整 SQL 示例及适用口径",
+          "similarity": 0.6043
+        }
+      ]
+    }
+  ],
+  "idempotent_index": {
+    "namespace": "adventureworks",
+    "table": "querymind_business_knowledge",
+    "chunks": 66,
+    "embedded": 0,
+    "unchanged": 66,
+    "deactivated": 0,
+    "model": "BAAI/bge-m3",
+    "dimensions": 1024
+  },
+  "unauthorized_user_results": 0,
+  "unauthorized_embedding_calls": 0,
+  "agent_context": {
+    "enhancers": [
+      "DefaultLlmContextEnhancer",
+      "BusinessKnowledgeContextEnhancer"
+    ],
+    "business_advisory_count": 1,
+    "context_chars": 5875,
+    "sources": [
+      {
+        "chunk_id": "aw_pg_02_sales_amount:ff69782bad5d",
+        "document_id": "aw_pg_02_sales_amount",
+        "title": "订单商品销售额、税费、运费与应收总额 / 定义与计算",
+        "source": "topics/02_sales_amount.md",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.748
+      },
+      {
+        "chunk_id": "sql_02_sales_amount:bba9470e6f8c",
+        "document_id": "sql_02_sales_amount",
+        "title": "2024 年已发货订单的商品金额、税费、运费和应收总额分别是多少？ / 完整 SQL 示例及适用口径",
+        "source": "sql/sql_02_sales_amount.sql",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.7465
+      },
+      {
+        "chunk_id": "aw_pg_12_purchasing:3925efb6fdb6",
+        "document_id": "aw_pg_12_purchasing",
+        "title": "采购订单金额、完成状态与供应商 / 实体与金额",
+        "source": "topics/12_purchasing.md",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.6484
+      },
+      {
+        "chunk_id": "sql_05_category_sales:bba9470e6f8c",
+        "document_id": "sql_05_category_sales",
+        "title": "2024 年已发货商品按大分类汇总销量、折后销售额和加权成交单价 / 完整 SQL 示例及适用口径",
+        "source": "sql/sql_05_category_sales.sql",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.6279
+      }
+    ],
+    "embedding_calls_for_two_iterations": 1,
+    "governance_preserves_original_question": true,
+    "chat_model_calls": 0
+  },
+  "offline_regressions": {
+    "rag_tests": 15,
+    "existing_governance_checks": 39,
+    "existing_sql_summary_checks": 6,
+    "existing_memory_scope_checks": 3
+  },
+  "backend": {
+    "reloaded": true,
+    "health": "healthy",
+    "host": "127.0.0.1",
+    "port": 8000
+  }
+}

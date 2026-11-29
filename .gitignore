@@ -1,0 +1,45 @@
+.venv/
+.pytest_cache/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite
+conversations/
+query_results/
+eval_output/
+conversations/
+query_results/
+eval_output/
+.DS_Store
+
+# Frontend build and dependency artifacts
+frontends/**/node_modules/
+frontends/**/dist/
+frontends/**/storybook-static/
+frontends/**/coverage/
+frontends/**/.vite/
+frontends/**/.cache/
+frontends/**/*.tsbuildinfo
+
+# Generated demo bundle synced from dist
+frontends/webcomponent/static/dataquery-components.js
+
+# Repo-local generated docs and agent instructions
+AGENTS.md
+docs/restructure-outline.md
+docs/zh/dataquery-eval-retro.md
+
+.venv-ragas/
+
+# Local model weights, backups, and generated files
+*.bak
+*.log
+/models/
+/output/
+/tmp_lecture_images/
+/intent-eval-local-4bit-smoke.json

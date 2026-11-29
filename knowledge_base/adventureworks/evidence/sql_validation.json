@@ -1,0 +1,300 @@
+{
+  "read_only": true,
+  "examples": [
+    {
+      "id": "sql_01_data_coverage",
+      "success": true,
+      "row_count": 1,
+      "columns": [
+        "first_order_date",
+        "last_order_date",
+        "order_count"
+      ],
+      "duration_ms": 39.95,
+      "sql_sha256": "6a80cb70cf114f2bb7717d165c39bc5b713bc4fa1004bf9e4faab4849e7454ea",
+      "business_approved": false
+    },
+    {
+      "id": "sql_02_sales_amount",
+      "success": true,
+      "row_count": 1,
+      "columns": [
+        "shipped_order_count",
+        "product_sales_amount",
+        "tax_amount",
+        "freight_amount",
+        "order_total_due"
+      ],
+      "duration_ms": 61.04,
+      "sql_sha256": "6ae1366432c877b163e087e63b90ff74ac2eaff6c7738fa6423116a69676590a",
+      "business_approved": false
+    },
+    {
+      "id": "sql_03_monthly_aov",
+      "success": true,
+      "row_count": 12,
+      "columns": [
+        "month",
+        "order_count",
+        "purchasing_customer_count",
+        "product_sales_amount",
+        "average_order_amount"
+      ],
+      "duration_ms": 80.46,
+      "sql_sha256": "b19b61a0cb58c0faf65e806b28370fc3d2148c4dd48307331a70a9d7dcc9d651",
+      "business_approved": false
+    },
+    {
+      "id": "sql_04_territory_sales",
+      "success": true,
+      "row_count": 10,
+      "columns": [
+        "territoryid",
+        "territory_name",
+        "order_count",
+        "product_sales_amount"
+      ],
+      "duration_ms": 38.84,
+      "sql_sha256": "7d957a9fae834ea37ee487e0039ae4075fbe6f2b5e24105c1a1cec9d56837d54",
+      "business_approved": false
+    },
+    {
+      "id": "sql_05_category_sales",
+      "success": true,
+      "row_count": 4,
+      "columns": [
+        "productcategoryid",
+        "category_name",
+        "units_sold",
+        "product_sales_amount",
+        "weighted_unit_price"
+      ],
+      "duration_ms": 704.88,
+      "sql_sha256": "1479764b4aba9c1e6936d43fa47d8e6fb5318e7d7c6074b0030afb6e176da719",
+      "business_approved": false
+    },
+    {
+      "id": "sql_06_customer_value",
+      "success": true,
+      "row_count": 20,
+      "columns": [
+        "customerid",
+        "display_name",
+        "order_count",
+        "product_sales_amount"
+      ],
+      "duration_ms": 1055.9,
+      "sql_sha256": "e715c8305394423c6739aebc9fceef6c341c3350ae21c43da44238130f79e14b",
+      "business_approved": false
+    },
+    {
+      "id": "sql_07_stored_ytd_rank",
+      "success": true,
+      "row_count": 17,
+      "columns": [
+        "businessentityid",
+        "firstname",
+        "lastname",
+        "assigned_territory",
+        "stored_sales_ytd",
+        "sales_rank"
+      ],
+      "duration_ms": 12.15,
+      "sql_sha256": "b38145f53107cee74a3004a47f1775f877b2370397657f0f53f99cd68c3b94d9",
+      "business_approved": false
+    },
+    {
+      "id": "sql_08_latest_quota",
+      "success": true,
+      "row_count": 17,
+      "columns": [
+        "businessentityid",
+        "quotadate",
+        "salesquota"
+      ],
+      "duration_ms": 12.4,
+      "sql_sha256": "af94b5cbdc3bba0732d754ef657b73b78c67b8c9543183c800a1a4c01da23afb",
+      "business_approved": false
+    },
+    {
+      "id": "sql_09_saleable_products",
+      "success": true,
+      "row_count": 197,
+      "columns": [
+        "productid",
+        "productnumber",
+        "name",
+        "listprice",
+        "sellstartdate",
+        "sellenddate"
+      ],
+      "duration_ms": 14.97,
+      "sql_sha256": "b416fe410f331eda0465ea87544f2e7267499521a3fd3592f47291a966cdab6a",
+      "business_approved": false
+    },
+    {
+      "id": "sql_10_inventory_alert",
+      "success": true,
+      "row_count": 8,
+      "columns": [
+        "productid",
+        "name",
+        "recorded_quantity",
+        "location_count",
+        "reorderpoint",
+        "safetystocklevel"
+      ],
+      "duration_ms": 11.66,
+      "sql_sha256": "d2239c7da833e7ea0ef29caf1b45fa8511267978b9557e2091a5e947d394f14f",
+      "business_approved": false
+    },
+    {
+      "id": "sql_11_price_cost_spread",
+      "success": true,
+      "row_count": 295,
+      "columns": [
+        "productid",
+        "name",
+        "listprice",
+        "standardcost",
+        "list_price_cost_spread",
+        "spread_ratio"
+      ],
+      "duration_ms": 16.48,
+      "sql_sha256": "9d15221e22da64a02fba12a341425bafb8c7706fa18b8acb36f773e4e74012af",
+      "business_approved": false
+    },
+    {
+      "id": "sql_12_supplier_purchases",
+      "success": true,
+      "row_count": 79,
+      "columns": [
+        "vendorid",
+        "vendor_name",
+        "completed_order_count",
+        "purchase_product_amount",
+        "purchase_order_total"
+      ],
+      "duration_ms": 26.61,
+      "sql_sha256": "bbaaad7a069a0657967b8662a5371b9120bc9413dfe300b8d86b7394e8a18845",
+      "business_approved": false
+    },
+    {
+      "id": "sql_13_receipt_quality",
+      "success": true,
+      "row_count": 79,
+      "columns": [
+        "vendorid",
+        "vendor_name",
+        "recorded_received_quantity",
+        "recorded_rejected_quantity",
+        "received_minus_rejected_quantity",
+        "rejection_percent"
+      ],
+      "duration_ms": 85.04,
+      "sql_sha256": "e96d92453fdac60fe1dd34692261e446f9c36b97dacad1c74d59ba7ea677a800",
+      "business_approved": false
+    },
+    {
+      "id": "sql_14_department_headcount",
+      "success": true,
+      "row_count": 16,
+      "columns": [
+        "departmentid",
+        "department_name",
+        "current_employee_count"
+      ],
+      "duration_ms": 18.57,
+      "sql_sha256": "d59285a003c5e7d078ec15e1127e7303791aa6f16646f4e7516e348fed3a7bee",
+      "business_approved": false
+    },
+    {
+      "id": "sql_15_department_hourly_pay",
+      "success": true,
+      "row_count": 16,
+      "columns": [
+        "departmentid",
+        "department_name",
+        "employees_with_pay",
+        "average_latest_hourly_rate"
+      ],
+      "duration_ms": 16.18,
+      "sql_sha256": "595514d35fdc6b83ba5b8880a2790dd53d72cc1a4ba277947936ebdeb0b2cfe8",
+      "business_approved": false
+    },
+    {
+      "id": "sql_16_no_orders",
+      "success": true,
+      "row_count": 1,
+      "columns": [
+        "customers_without_shipped_orders"
+      ],
+      "duration_ms": 40.11,
+      "sql_sha256": "5b7306c004ea09edf4da74299d3a450d65d537e1dcc4fec272459bdb025d7d11",
+      "business_approved": false
+    },
+    {
+      "id": "sql_17_complete_months",
+      "success": true,
+      "row_count": 12,
+      "columns": [
+        "month",
+        "order_count",
+        "product_sales_amount"
+      ],
+      "duration_ms": 76.14,
+      "sql_sha256": "104fcaef820ed0cb5c090d87c90732c317fd7a755858927b713b3cfbfd2c4452",
+      "business_approved": false
+    }
+  ],
+  "assertions": [
+    {
+      "name": "月度订单数之和等于 2024 年已发货订单总数",
+      "passed": true
+    },
+    {
+      "name": "月度商品销售额之和与年度订单头口径一致",
+      "passed": true
+    },
+    {
+      "name": "地区订单数之和与年度订单头口径一致",
+      "passed": true
+    },
+    {
+      "name": "地区商品销售额之和与年度订单头口径一致",
+      "passed": true
+    },
+    {
+      "name": "大分类明细计算金额之和与年度订单头金额在 0.01 容差内一致",
+      "passed": true
+    },
+    {
+      "name": "完整月份报表返回 12 个不同月份",
+      "passed": true
+    },
+    {
+      "name": "完整月份报表与订单头总额一致",
+      "passed": true
+    },
+    {
+      "name": "最近配额示例每位人员只返回一行",
+      "passed": true
+    },
+    {
+      "name": "人员排行保留全部人员和未分配地区者",
+      "passed": true
+    },
+    {
+      "name": "库存预警仅包含达到示例补货阈值的有记录产品",
+      "passed": true
+    },
+    {
+      "name": "当前数据无跨部门重复归属时，部门人数合计与当前在职且有部门的人数一致",
+      "passed": true
+    },
+    {
+      "name": "采购接收减拒收数量与示例聚合公式一致",
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,461 @@
+{
+  "migration_preserves_existing_rows_vectors_acl": true,
+  "repeat_migration_idempotent": true,
+  "index": {
+    "table": "querymind_business_knowledge",
+    "namespace": "adventureworks",
+    "rows": 66,
+    "active_chunks": 66,
+    "documents": 34,
+    "min_dimensions": 1024,
+    "max_dimensions": 1024,
+    "model": "BAAI/bge-m3",
+    "retrieval_mode": "hybrid_rrf",
+    "lexical_indexed_chunks": 66,
+    "lexical_version": 1,
+    "rrf_k": 60
+  },
+  "cases": [
+    {
+      "query": "SalesYTD 是实时销售额还是存储快照？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "sql_07_stored_ytd_rank",
+          "id": "sql_07_stored_ytd_rank:bba9470e6f8c",
+          "similarity": 0.714,
+          "rrf_score": 0.03278688524590164,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 1,
+          "keyword_rank": 1
+        },
+        {
+          "document_id": "aw_pg_07_salesperson_snapshot",
+          "id": "aw_pg_07_salesperson_snapshot:290afcf5f63a",
+          "similarity": 0.6846,
+          "rrf_score": 0.03225806451612903,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 2,
+          "keyword_rank": 2
+        },
+        {
+          "document_id": "aw_pg_02_sales_amount",
+          "id": "aw_pg_02_sales_amount:303dfb198e3b",
+          "similarity": 0.5851,
+          "rrf_score": 0.030536130536130537,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 6,
+          "keyword_rank": 5
+        },
+        {
+          "document_id": "aw_pg_05_product_sales",
+          "id": "aw_pg_05_product_sales:1c8e473fa47d",
+          "similarity": 0.6121,
+          "rrf_score": 0.029957522915269395,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 3,
+          "keyword_rank": 11
+        }
+      ]
+    },
+    {
+      "query": "为什么 sales.salesorderdetail.linetotal 字段不存在？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_01_environment",
+          "id": "aw_pg_01_environment:b66a42fadfaa",
+          "similarity": 0.6052,
+          "rrf_score": 0.03278688524590164,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 1,
+          "keyword_rank": 1
+        },
+        {
+          "document_id": "sql_01_data_coverage",
+          "id": "sql_01_data_coverage:bba9470e6f8c",
+          "similarity": 0.6003,
+          "rrf_score": 0.031754032258064516,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 2,
+          "keyword_rank": 4
+        },
+        {
+          "document_id": "aw_pg_05_product_sales",
+          "id": "aw_pg_05_product_sales:1c8e473fa47d",
+          "similarity": 0.5835,
+          "rrf_score": 0.03149801587301587,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 4,
+          "keyword_rank": 3
+        },
+        {
+          "document_id": "sql_05_category_sales",
+          "id": "sql_05_category_sales:bba9470e6f8c",
+          "similarity": 0.5772,
+          "rrf_score": 0.030303030303030304,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 6,
+          "keyword_rank": 6
+        }
+      ]
+    },
+    {
+      "query": "员工薪酬历史表中的 rate 是时薪还是月薪？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_15_employee_hourly_pay",
+          "id": "aw_pg_15_employee_hourly_pay:b206ea9f2ddf",
+          "similarity": 0.7511,
+          "rrf_score": 0.03278688524590164,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 1,
+          "keyword_rank": 1
+        },
+        {
+          "document_id": "aw_pg_15_employee_hourly_pay",
+          "id": "aw_pg_15_employee_hourly_pay:fabe903bd921",
+          "similarity": 0.6718,
+          "rrf_score": 0.03200204813108039,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 3,
+          "keyword_rank": 2
+        },
+        {
+          "document_id": "aw_pg_14_current_employee_department",
+          "id": "aw_pg_14_current_employee_department:dae7bf07d878",
+          "similarity": 0.5491,
+          "rrf_score": 0.029877369007803793,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 5,
+          "keyword_rank": 9
+        },
+        {
+          "document_id": "sql_14_department_headcount",
+          "id": "sql_14_department_headcount:bba9470e6f8c",
+          "similarity": 0.548,
+          "rrf_score": 0.029857397504456328,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 6,
+          "keyword_rank": 8
+        }
+      ]
+    },
+    {
+      "query": "采购拒收比例应该用什么公式计算？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_13_receipts_quality",
+          "id": "aw_pg_13_receipts_quality:e2731e1bf6ca",
+          "similarity": 0.7304,
+          "rrf_score": 0.03252247488101534,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 2,
+          "keyword_rank": 1
+        },
+        {
+          "document_id": "sql_13_receipt_quality",
+          "id": "sql_13_receipt_quality:bba9470e6f8c",
+          "similarity": 0.7445,
+          "rrf_score": 0.032266458495966696,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 1,
+          "keyword_rank": 3
+        },
+        {
+          "document_id": "sql_05_category_sales",
+          "id": "sql_05_category_sales:bba9470e6f8c",
+          "similarity": 0.5719,
+          "rrf_score": 0.03055037313432836,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 7,
+          "keyword_rank": 4
+        },
+        {
+          "document_id": "aw_pg_02_sales_amount",
+          "id": "aw_pg_02_sales_amount:ff69782bad5d",
+          "similarity": 0.5681,
+          "rrf_score": 0.029877369007803793,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 9,
+          "keyword_rank": 5
+        }
+      ]
+    },
+    {
+      "query": "一个产品有多个库存位置，库存数量应该如何汇总？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_10_inventory",
+          "id": "aw_pg_10_inventory:f2c609717a99",
+          "similarity": 0.6975,
+          "rrf_score": 0.03278688524590164,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 1,
+          "keyword_rank": 1
+        },
+        {
+          "document_id": "sql_10_inventory_alert",
+          "id": "sql_10_inventory_alert:bba9470e6f8c",
+          "similarity": 0.6885,
+          "rrf_score": 0.03225806451612903,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 2,
+          "keyword_rank": 2
+        },
+        {
+          "document_id": "sql_05_category_sales",
+          "id": "sql_05_category_sales:bba9470e6f8c",
+          "similarity": 0.6095,
+          "rrf_score": 0.03149801587301587,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 4,
+          "keyword_rank": 3
+        },
+        {
+          "document_id": "sql_16_no_orders",
+          "id": "sql_16_no_orders:bba9470e6f8c",
+          "similarity": 0.5704,
+          "rrf_score": 0.029411764705882353,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 8,
+          "keyword_rank": 8
+        }
+      ]
+    },
+    {
+      "query": "订单商品销售额和含税运应收总额有什么区别？",
+      "expected_retrieved": true,
+      "hits": [
+        {
+          "document_id": "aw_pg_02_sales_amount",
+          "id": "aw_pg_02_sales_amount:b3af8abfdbfd",
+          "similarity": 0.6912,
+          "rrf_score": 0.032266458495966696,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 3,
+          "keyword_rank": 1
+        },
+        {
+          "document_id": "aw_pg_02_sales_amount",
+          "id": "aw_pg_02_sales_amount:ff69782bad5d",
+          "similarity": 0.748,
+          "rrf_score": 0.032018442622950824,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 1,
+          "keyword_rank": 4
+        },
+        {
+          "document_id": "aw_pg_05_product_sales",
+          "id": "aw_pg_05_product_sales:1c8e473fa47d",
+          "similarity": 0.6203,
+          "rrf_score": 0.029418126757516764,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 9,
+          "keyword_rank": 7
+        },
+        {
+          "document_id": "sql_05_category_sales",
+          "id": "sql_05_category_sales:bba9470e6f8c",
+          "similarity": 0.6279,
+          "rrf_score": 0.029211087420042643,
+          "sources": [
+            "vector",
+            "keyword"
+          ],
+          "vector_rank": 7,
+          "keyword_rank": 10
+        }
+      ]
+    }
+  ],
+  "chat_model_calls": 0,
+  "postgres_sql_regressions": {
+    "insert_upsert_updates_lexical_terms": true,
+    "both_channels_exclude_denied_inactive_other_namespace_model": true,
+    "deactivation_after_update": true,
+    "fixture_rolled_back": true
+  },
+  "model_and_dimension_guards": true,
+  "exact_field_sql_recall": true,
+  "unauthorized_both_sql_channels_empty": true,
+  "unauthorized_embedding_calls": 0,
+  "enhancer": {
+    "search_calls_for_two_iterations": 1,
+    "context_chars": 4147,
+    "sources": [
+      {
+        "chunk_id": "aw_pg_07_salesperson_snapshot:290afcf5f63a",
+        "document_id": "aw_pg_07_salesperson_snapshot",
+        "title": "销售人员、年初至今字段与动态业绩 / 人员与字段",
+        "source": "topics/07_salesperson_snapshot.md",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.6672,
+        "rrf_score": 0.03252247488101534,
+        "retrieval_sources": [
+          "vector",
+          "keyword"
+        ],
+        "vector_rank": 2,
+        "keyword_rank": 1,
+        "keyword_score": 4.185495558304067
+      },
+      {
+        "chunk_id": "sql_07_stored_ytd_rank:bba9470e6f8c",
+        "document_id": "sql_07_stored_ytd_rank",
+        "title": "按销售人员主表存储的 SalesYTD 对所有销售人员排名，并保留未分配地区者 / 完整 SQL 示例及适用口径",
+        "source": "sql/sql_07_stored_ytd_rank.sql",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.6856,
+        "rrf_score": 0.03252247488101534,
+        "retrieval_sources": [
+          "vector",
+          "keyword"
+        ],
+        "vector_rank": 1,
+        "keyword_rank": 2,
+        "keyword_score": 4.158990750187224
+      },
+      {
+        "chunk_id": "aw_pg_05_product_sales:1c8e473fa47d",
+        "document_id": "aw_pg_05_product_sales",
+        "title": "商品销量、折后销售额与分类销售 / 数据来源与公式",
+        "source": "topics/05_product_sales.md",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.6054,
+        "rrf_score": 0.03036576949620428,
+        "retrieval_sources": [
+          "vector",
+          "keyword"
+        ],
+        "vector_rank": 3,
+        "keyword_rank": 9,
+        "keyword_score": 0.2182178902359924
+      },
+      {
+        "chunk_id": "aw_pg_05_product_sales:3db87a44ae00",
+        "document_id": "aw_pg_05_product_sales",
+        "title": "商品销量、折后销售额与分类销售 / 关联路径",
+        "source": "topics/05_product_sales.md",
+        "version": "0.1.0",
+        "review_status": "draft",
+        "similarity": 0.5628,
+        "rrf_score": 0.03007688828584351,
+        "retrieval_sources": [
+          "vector",
+          "keyword"
+        ],
+        "vector_rank": 7,
+        "keyword_rank": 6,
+        "keyword_score": 0.23249527748763857
+      }
+    ]
+  },
+  "regressions": {
+    "test_sql_governance": {
+      "passed": 39,
+      "fixture_dependent_not_run": [
+        "test_analyze_sql_shape_is_none_safe",
+        "test_analyze_sql_shape_fallback_counts_ctes",
+        "test_sql_governance_allows_metadata_introspection_via_shared_env",
+        "test_sql_governance_freezes_equivalent_join_skeletons_and_logs",
+        "test_evaluation_runtime_does_not_embed_sql_governance_profile_metadata",
+        "test_chat_handler_populates_shared_allow_metadata_query_flag"
+      ]
+    },
+    "test_schema_governance": {
+      "passed": 15,
+      "fixture_dependent_not_run": [
+        "test_schema_retrieve_context_enricher_suppresses_history_miss_log_without_schema_history",
+        "test_schema_retrieve_context_enricher_logs_history_miss_after_schema_call_signal"
+      ]
+    },
+    "test_run_sql_and_summary": {
+      "passed": 6,
+      "fixture_dependent_not_run": []
+    },
+    "test_agent_memory_scope": {
+      "passed": 3,
+      "fixture_dependent_not_run": [
+        "test_tool_memory_is_cross_session_by_default",
+        "test_tool_memory_can_be_session_isolated"
+      ]
+    }
+  },
+  "business_unit_tests": 26
+}
