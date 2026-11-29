@@ -37,7 +37,7 @@ class ToolContext(BaseModel):
     """Context passed to all tool executions."""
 
     # Allow arbitrary types (like ABC subclasses AgentMemory) to be used
-    model_config = ConfigDict(arbitrary_types_allowed=True)#因为 AgentMemory、SchemaMemory 这些是抽象基类（ABC），Pydantic 默认不支持任意类型。加上这个配置后，Pydantic 就允许把它们当作字段类型，不做严格校验
+    model_config = ConfigDict(arbitrary_types_allowed=True)
 
     user: User
     conversation_id: str

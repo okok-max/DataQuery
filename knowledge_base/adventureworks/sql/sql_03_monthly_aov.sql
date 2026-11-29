@@ -1,5 +1,3 @@
--- 2024 年每月已发货订单数、购买客户数和平均每单商品金额是多少？
--- 平均订单金额使用订单头口径，不将购买客户数作为分母。
 SELECT DATE_TRUNC('month', orderdate)::date AS month,
        COUNT(*) AS order_count,
        COUNT(DISTINCT customerid) AS purchasing_customer_count,

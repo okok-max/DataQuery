@@ -116,9 +116,9 @@ def register_tools(
         (SchemaRetrieveTool(schema_memory=schema_memory), ["user", "admin"]),
     ]
     memory_tools = [
-        (SaveQuestionToolArgsTool(), ["user", "admin"]),#保存一次工具的用法。 把「用户问题、工具名、调用参数」写入记忆。
-        (SearchSavedCorrectToolUsesTool(), ["user", "admin"]),#	查找相似问题以前是怎么做的。 例如这次问「查上个月各地区销售额」，就可以搜索历史用法，拿到匹配的问题、工具名和参数。模型可以参考原来的表关联，再按本轮要求调整日期。
-        (SaveTextMemoryTool(), ["user", "admin"]),#保存一条自由文本。 例如「这个报表默认按订单所属销售区域分组」。它接收的主要参数是 content，适合保存偏好、约定或上下文
+        (SaveQuestionToolArgsTool(), ["user", "admin"]),
+        (SearchSavedCorrectToolUsesTool(), ["user", "admin"]),
+        (SaveTextMemoryTool(), ["user", "admin"]),
     ]
     python_tools = [
         (RunPythonFileTool(), ["admin"]),
@@ -175,24 +175,23 @@ def build_agent() -> Agent:
         extra_body=DEEPSEEK_EXTRA_BODY,
     )
 
-    agent_memory = Mem0AgentMemory(config=create_config_from_env())#agent记忆
-    schema_memory = Neo4jMem0SchemaMemory(#模式记忆
+    agent_memory = Mem0AgentMemory(config=create_config_from_env())
+    schema_memory = Neo4jMem0SchemaMemory(
         neo4j_config=Neo4jConfig.from_env(),
         mem0_config=Mem0VectorConfig.from_env(),
     )
 
-    schema_management_service = Neo4jMem0SchemaManagementService(#模式管理服务 表结构记忆的管理服务：在表结构已经提取、保存之后，负责查看、编辑、检查完整度，以及用 AI 补充业务说明。
+    schema_management_service = Neo4jMem0SchemaManagementService(
         schema_memory=schema_memory,
         llm_service=llm_service,
         structured_llm_service=schema_enrich_llm_service,
     )
 
-    workflow_handler = CompositeWorkflowHandler(#组合模式：工作流处理器，组合了多个工作流处理器
+    workflow_handler = CompositeWorkflowHandler(
         [
-            DefaultWorkflowHandler(),#帮助、状态、记忆等内置操作
-            SchemaInitWorkflow(#初始化工作流
-                #Mem0 向量层把表结构和业务描述转成可检索文本，默认用 pgvector 存向量；Neo4j 图层保存表、字段和外键关系，并记录对应的向量 ID
-                schema_sync_engine=SchemaSyncEngine(#把抽取到的信息写入 schema_memory # agent_memory 用于构造保存操作所需的 ToolContext
+            DefaultWorkflowHandler(),
+            SchemaInitWorkflow(
+                schema_sync_engine=SchemaSyncEngine(
                     schema_memory,
                     agent_memory,
                     request_delay=1.0,
@@ -203,34 +202,31 @@ def build_agent() -> Agent:
                     max_consecutive_transient_failures=8,
                     resume_existing_tables=True,
                 ),
-                extractor=PostgresSchemaExtractor(#从 PostgreSQL 抽取表、列、主键、外键等信息。
+                extractor=PostgresSchemaExtractor(
                     **postgres_config,
                     allowed_schemas=BUSINESS_SCHEMAS,
                 ),
             ),
-            SchemaManagementWorkflow(schema_management_service=schema_management_service),#识别命令、检查权限、组织展示内容列表、详情、业务描述补全
+            SchemaManagementWorkflow(schema_management_service=schema_management_service),
         ]
     )
 
-    schema_governance = build_schema_governance_stack()#模式治理
-    sql_governance = build_sql_governance_stack()#治理逻辑和业务逻辑解耦
-    enhancer = CompositeLlmContextEnhancer(#LLM会话增强
+    schema_governance = build_schema_governance_stack()
+    sql_governance = build_sql_governance_stack()
+    enhancer = CompositeLlmContextEnhancer(
         [DefaultLlmContextEnhancer(agent_memory=agent_memory)]
     )
     business_knowledge = build_business_knowledge_enhancer()
     if business_knowledge is not None:
         enhancer.add(business_knowledge)
 
-    conversation_store = FileSystemConversationStore(base_dir=str(CONVERSATIONS_DIR))#会话存储
-    context_enrichers = [#上下文增强  在生成 SQL 之前，从会话历史里检索和模式（schema）相关的信息，补充到上下文中。
+    conversation_store = FileSystemConversationStore(base_dir=str(CONVERSATIONS_DIR))
+    context_enrichers = [
         SchemaRetrieveContextEnricher(conversation_store=conversation_store)
     ]
 
-    registry = RLSToolRegistry(#SQL 工具的执行前检查与改写入口。它接收模型准备调用的工具参数，决定三件事：
-# - 允许：参数通过检查，继续执行。
-# - 改写：加入用户地区过滤条件，再继续检查。
-# - 拒绝：返回 ToolRejection，不执行这条 SQL。
-        audit_logger=PostgresAuditLogger(#把审计事件保存到 PostgreSQL 的记录器。它帮助你事后查询：谁调用了什么工具、是否允许访问、执行是否成功、耗时多久，以及相关会话和请求。
+    registry = RLSToolRegistry(
+        audit_logger=PostgresAuditLogger(
             **audit_config,
             table_name="audit_events",
             schema_name="public",

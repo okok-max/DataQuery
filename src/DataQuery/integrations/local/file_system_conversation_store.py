@@ -32,8 +32,8 @@ class FileSystemConversationStore(ConversationStore):
         Args:
             base_dir: Base directory for storing conversations
         """
-        self.base_dir = Path(base_dir)#将字符串转换为 Path 路径对象，方便后续拼接和操作目录
-        self.base_dir.mkdir(parents=True, exist_ok=True)#parents=True：缺失的上级目录也一起创建。
+        self.base_dir = Path(base_dir)
+        self.base_dir.mkdir(parents=True, exist_ok=True)
 
     def _get_conversation_dir(self, conversation_id: str) -> Path:
         """Get the directory path for a conversation."""
@@ -61,7 +61,7 @@ class FileSystemConversationStore(ConversationStore):
         }
 
         metadata_path = self._get_metadata_path(conversation.id)
-        with open(metadata_path, "w") as f:#将字典序列化为 JSON，直接写入文件。
+        with open(metadata_path, "w") as f:
             json.dump(metadata, f, indent=2)
 
     def _load_messages(self, conversation_id: str) -> List[Message]:
@@ -73,12 +73,12 @@ class FileSystemConversationStore(ConversationStore):
 
         messages = []
         # Sort message files by name (timestamp_index ensures correct order)
-        message_files = sorted(messages_dir.glob("*.json"))#查找消息目录中的 JSON 文件
+        message_files = sorted(messages_dir.glob("*.json"))
 
         for file_path in message_files:
             try:
                 with open(file_path, "r", encoding="utf-8") as f:
-                    data = json.load(f)#将文件中的 JSON 解析为 Python 数据
+                    data = json.load(f)
                 message = Message.model_validate(data)
                 messages.append(message)
             except (json.JSONDecodeError, ValueError) as e:
@@ -91,13 +91,13 @@ class FileSystemConversationStore(ConversationStore):
         self, conversation_id: str, message: Message, index: int
     ) -> None:
         """Append a message to the conversation."""
-        messages_dir = self._get_messages_dir(conversation_id)#获取并创建消息目录
+        messages_dir = self._get_messages_dir(conversation_id)
         messages_dir.mkdir(parents=True, exist_ok=True)
 
         # Use timestamp + index to ensure unique, ordered filenames
         timestamp = int(time.time() * 1000000)  # microseconds
         filename = f"{timestamp}_{index:06d}.json"
-        file_path = messages_dir / filename#拼接路径，写入消息
+        file_path = messages_dir / filename
 
         with open(file_path, "w", encoding="utf-8") as f:
             json.dump(message.model_dump(mode="json"), f, indent=2, ensure_ascii=False)
@@ -162,11 +162,11 @@ class FileSystemConversationStore(ConversationStore):
         conversation.updated_at = datetime.now(timezone.utc)
 
         # Save updated metadata
-        self._save_metadata(conversation)#保存最新的更新时间等信息
+        self._save_metadata(conversation)
 
         # Get existing messages count to determine new message indices
         existing_messages = self._load_messages(conversation.id)
-        existing_count = len(existing_messages)#读取该会话的已有消息，再计算数量。
+        existing_count = len(existing_messages)
 
         # Only append new messages (ones not already saved)
         for i, message in enumerate(

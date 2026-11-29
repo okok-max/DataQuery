@@ -9,7 +9,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 
-class Span(BaseModel):#这个 Span 类表示一次操作的追踪记录，保存操作名称、开始时间、结束时间和附加信息，用于计算耗时。
+class Span(BaseModel):
     """Represents a unit of work for distributed tracing."""
 
     id: str = Field(default_factory=lambda: str(uuid4()), description="Span ID")

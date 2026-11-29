@@ -19,7 +19,6 @@ from DataQuery.integrations.agentmemory.mem0.oss import (
 async def basic_example():
     """基本使用示例 - 使用 PostgreSQL/pgvector"""
     
-    # 1. 创建配置
     config = Mem0OSSConfig(
         embedder=EmbedderConfig(
             provider="openai",
@@ -41,32 +40,27 @@ async def basic_example():
         )
     )
     
-    # 2. 创建 AgentMemory 实例
     memory = Mem0AgentMemory(
         config=config,
         default_user_id="user_001",
         default_agent_id="sql_agent_001"
     )
     
-    # 3. 创建上下文 (使用 DataQuery ToolContext 结构)
     from DataQuery.core.tool import ToolContext
     from DataQuery.core.user.models import User
     
-    # 创建 User 对象
     user = User(id="user_001", username="alice", email="alice@example.com")
     
-    # 创建 ToolContext，agent_id 通过 metadata 传递
     context = ToolContext(
         user=user,
-        conversation_id="session_001",  # 作为 Mem0 run_id
+        conversation_id="session_001",
         request_id="req_001",
         agent_memory=memory,
         metadata={
-            "agent_id": "sql_agent_001"  # Mem0 agent_id 从这里获取
+            "agent_id": "sql_agent_001"
         }
     )
     
-    # 4. 保存工具使用记录
     await memory.save_tool_usage(
         question="Show me the total sales for each department",
         tool_name="sql_query",
@@ -83,7 +77,6 @@ async def basic_example():
         success=True
     )
     
-    # 5. 搜索相似使用
     results = await memory.search_similar_usage(
         question="sales statistics",
         context=context,
@@ -94,18 +87,15 @@ async def basic_example():
     for result in results:
         print(f"  - {result.memory.question} (score: {result.similarity_score:.2f})")
     
-    # 6. 获取最近的记忆
     recent = await memory.get_recent_memories(context, limit=5)
     print(f"\nRecent memories: {len(recent)}")
     
-    # 7. 保存文本记忆
     text_mem = await memory.save_text_memory(
         content="用户偏好使用图表展示销售数据",
         context=context
     )
     print(f"Text memory created: {text_mem.memory_id}")
     
-    # 8. 关闭资源
     memory.close()
 
 
@@ -116,7 +106,7 @@ def example_with_ollama():
         embedder=EmbedderConfig(
             provider="ollama",
             model="nomic-embed-text",
-            base_url="http://localhost:11434"  # Ollama 默认地址
+            base_url="http://localhost:11434"
         ),
         llm=LLMConfig(
             provider="ollama",
@@ -124,14 +114,13 @@ def example_with_ollama():
             base_url="http://localhost:11434"
         ),
         vector_store=VectorStoreConfig(
-            provider="chroma",  # 使用 ChromaDB 本地存储
+            provider="chroma",
             persist_directory="./mem0_data"
         )
     )
     
     memory = Mem0AgentMemory(config=config)
     
-    # ... 使用方式同上
     
     memory.close()
 
@@ -154,7 +143,7 @@ def example_with_qdrant():
             provider="qdrant",
             collection_name="my_agent_memory",
             qdrant_url="http://localhost:6333",
-            qdrant_api_key="your-qdrant-api-key"  # 如果需要
+            qdrant_api_key="your-qdrant-api-key"
         )
     )
     
@@ -192,7 +181,7 @@ def example_with_reranker():
     
     memory = Mem0AgentMemory(
         config=config,
-        enable_reranker=True  # 启用 reranker
+        enable_reranker=True
     )
     memory.close()
 
@@ -220,7 +209,6 @@ async def context_manager_example():
         )
     )
     
-    # 使用上下文管理器，自动关闭资源
     with Mem0AgentMemory(config=config) as memory:
         from DataQuery.core.tool import ToolContext
         from DataQuery.core.user.models import User

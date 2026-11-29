@@ -2,6 +2,20 @@
 
 DataQuery 是一个面向业务数据库的自然语言查询（Text-to-SQL）框架。用户可以在聊天界面用自然语言提出数据问题，Agent 会检索相关的表、字段和关联关系，据此生成 SQL，并在执行前检查查询权限和安全规则。查询结果可在界面中以表格、文字摘要或图表呈现。
 
+## 界面预览
+
+**查询结果**
+
+![DataQuery 查询结果表格，按销售地区列出订单数和商品销售额](docs/figures/readme/query-results.png)
+
+**文字摘要**
+
+![DataQuery 对 2024 年各销售地区销售额的口径说明和结果摘要](docs/figures/readme/answer-summary.png)
+
+**图表展示**
+
+![DataQuery 生成的 2024 年各销售地区商品销售额柱状图](docs/figures/readme/sales-chart.png)
+
 ## 功能与边界
 
 | **模块** | **当前支持** |

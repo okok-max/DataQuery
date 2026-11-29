@@ -1288,7 +1288,7 @@ def _row_grain_rejection_reason(
     return None
 
 
-def sql_semantics_rejection_reason(#把用户的查询要求与 SQL 结构进行对照，发现明显偏离时返回拒绝原因和修复建议
+def sql_semantics_rejection_reason(
     sql: str,
     *,
     user_message: Optional[str] = None,
@@ -2501,11 +2501,11 @@ def _sql_repair_strategy_from_snapshot(
         sql_family or feature_map.get("sql_family") or ""
     ).strip().lower()
 
-    expected_row_grain = str(row_state.get("expected") or "").strip().lower()#接着读取粒度信息：
+    expected_row_grain = str(row_state.get("expected") or "").strip().lower()
     observed_row_grain = str(row_state.get("observed") or "").strip().lower()
     row_status = str(row_state.get("status") or "").strip().lower()
 
-    cte_count = _safe_int(feature_map.get("cte_count"), 0)#提取 SQL 结构特征
+    cte_count = _safe_int(feature_map.get("cte_count"), 0)
     has_group_by = bool(feature_map.get("has_group_by"))
     has_rollup = bool(feature_map.get("has_rollup"))
     has_grouping_sets = bool(feature_map.get("has_grouping_sets"))
@@ -2528,37 +2528,37 @@ def _sql_repair_strategy_from_snapshot(
         if str(gap).strip()
     }
 
-    structural_reasons: List[str] = []#准备决策标记和原因
+    structural_reasons: List[str] = []
     structural = False
 
-    if family in {"aggregation", "grouping", "rollup"}:#聚合、分组或小计结构，直接选择重写
+    if family in {"aggregation", "grouping", "rollup"}:
         structural = True
         structural_reasons.append(f"family={family}")
 
-    if has_rollup or has_grouping_sets or has_grouping:#发现相关分组、小计特征，也选择结构重写。
+    if has_rollup or has_grouping_sets or has_grouping:
         structural = True
         structural_reasons.append("grouped_shape")
 
     grouped_projection_mismatch = (
         has_group_by
-        and non_aggregate_projection_count > max(1, len(group_by_items))#有分组，但非聚合输出项数量明显多于分组项数量，就记录一个可能不匹配的信号。
+        and non_aggregate_projection_count > max(1, len(group_by_items))
     )
     mixed_aggregate_shape = (
         has_aggregation
         and not has_group_by
         and aggregate_projection_count > 0
-        and non_aggregate_projection_count > 0#没有 GROUP BY，却混合了聚合与非聚合输出项，需要关注查询组织方式。
+        and non_aggregate_projection_count > 0
     )
     grouped_row_grain_mismatch = (
         has_group_by
         and (
             row_status != "aligned"
             or expected_row_grain in {"grouped", "subtotal"}
-            or observed_row_grain in {"grouped", "summary", "subtotal"}#要求或观察到分组、汇总粒度时，也可能触发，即使 row_status == "aligned"。
+            or observed_row_grain in {"grouped", "summary", "subtotal"}
             or grouped_projection_mismatch
         )
-    )#CTE 是 Common Table Expression，中文叫“公用表表达式”：用 WITH 给一段查询结果起名字，供同一条 SQL 的后续部分引用。
-    structural_grouping_gap = bool(gap_set & {"aggregation", "grouping", "rollup"})#检查多层 CTE 和缺失的聚合要求
+    )
+    structural_grouping_gap = bool(gap_set & {"aggregation", "grouping", "rollup"})
 
     if mixed_aggregate_shape or grouped_row_grain_mismatch:
         structural = True
@@ -2576,7 +2576,7 @@ def _sql_repair_strategy_from_snapshot(
         structural = True
         structural_reasons.append(f"cte_count={cte_count}")
 
-    if structural_grouping_gap and not structural:#有聚合相关缺失，但尚未决定重写时
+    if structural_grouping_gap and not structural:
         structural = True
         structural_reasons.append("shape_gap=aggregation/grouping/rollup")
 

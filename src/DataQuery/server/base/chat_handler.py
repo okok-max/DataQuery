@@ -20,7 +20,7 @@ def _env_bool(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-class ChatHandler:#保存 Agent，并把聊天请求中的信息整理成 Agent 使用的 RequestContext。
+class ChatHandler:
     """Core chat handling logic - framework agnostic."""
 
     def __init__(
@@ -52,18 +52,18 @@ class ChatHandler:#保存 Agent，并把聊天请求中的信息整理成 Agent 
         """
         from ...core.user.request_context import RequestContext
         
-        metadata = dict(metadata or {})#没有传入就创建空字典；有内容就创建浅拷贝，避免直接修改调用方的顶层字典。
-        metadata["allow_metadata_query"] = _env_bool("ALLOW_METADATA_QUERY", False)#读取环境变量，决定是否允许数据库元数据查询。
-        user_info = metadata.get("user") if metadata else None#取出请求携带的用户信息
+        metadata = dict(metadata or {})
+        metadata["allow_metadata_query"] = _env_bool("ALLOW_METADATA_QUERY", False)
+        user_info = metadata.get("user") if metadata else None
         
-        return RequestContext(#将请求附加信息、用户资料、会话 ID 和请求 ID 组织成一个对象，交给 Agent。
+        return RequestContext(
             metadata=metadata,
             user=user_info,
             conversation_id=conversation_id,
             request_id=request_id,
         )
 
-    async def handle_stream(#这个方法是 聊天接口与 Agent 之间的流式桥梁：准备请求上下文，调用 Agent，再把每个 UI 组件包装成响应块向外输出。
+    async def handle_stream(
         self, request: ChatRequest
     ) -> AsyncGenerator[ChatStreamChunk, None]:
         """Stream chat responses.
@@ -85,14 +85,14 @@ class ChatHandler:#保存 Agent，并把聊天请求中的信息整理成 Agent 
         )
 
         # Call agent.send_message with correct interface
-        async for component in self.agent.send_message(#async for 每取得一个组件，就进入一次循环体，不必等全部处理完成。
+        async for component in self.agent.send_message(
             request_context=request_context,
             message=request.message,
             conversation_id=conversation_id,
         ):
-            yield ChatStreamChunk.from_component(component, conversation_id, request_id)#将组件序列化成前端需要的字典结构，附加会话和请求 ID，再交给外层路由
+            yield ChatStreamChunk.from_component(component, conversation_id, request_id)
 
-    async def handle_poll(self, request: ChatRequest) -> ChatResponse:#这两个方法分别负责：收集完整聊天响应，以及生成会话 ID。
+    async def handle_poll(self, request: ChatRequest) -> ChatResponse:
         """Handle polling-based chat.
 
         Args:

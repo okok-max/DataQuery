@@ -86,12 +86,6 @@ class VisualizeDataTool(Tool[VisualizeDataArgs]):
 
             # Generate title
             title = args.title or f"Visualization of {args.filename}"
-            """
-            VisualizeDataTool 把 run_sql 保存的查询结果 从 CSV 转成 Plotly 图表。两个工具通过文件名衔接。
-1. 接收文件名并读入数据。 run_sql 执行 SQL 后会保存 CSV，并把文件名告诉模型。模型如果要画图，就通过 Function Calling 把 filename 传给 visualize_data，也可以传 title 和 chart_type。工具从同一个结果目录读取文件，用 pd.read_csv() 转成 DataFrame。 [保存 CSV (line 78)](C:/Users/LKZ666/Desktop/aagent/QueryMind-main/src/DataQuery/tools/run_sql.py:78) · [读取 CSV (line 68)](C:/Users/LKZ666/Desktop/aagent/QueryMind-main/src/DataQuery/tools/visualize_data.py:68)
-2. 按数据选图并生成图表。 PlotlyChartGenerator.generate_chart() 根据列类型、列名等信息识别维度和数值指标。传了图表类型时优先尝试指定类型。自动选图时，识别到日期和数值列可以生成折线图，一个地区维度加一个销售额指标可以生成柱状图。生成器返回 Plotly 图表数据和实际生成的图表类型。 [图表选择逻辑 (line 65)](C:/Users/LKZ666/Desktop/aagent/QueryMind-main/src/DataQuery/integrations/plotly/chart_generator.py:65)
-3. 把图表交给前端。 工具把图表数据放进 ChartComponent，前端据此渲染。模型通过 result_for_llm 收到一段简短的执行反馈，比如生成了什么图、用了多少行和多少列。 [结果封装 (line 99)](C:/Users/LKZ666/Desktop/aagent/QueryMind-main/src/DataQuery/tools/visualize_data.py:99)
-用「查上季度各地区的销售额，并画成柱状图」举例，`run_sql` 先查出「地区、销售额」并保存 CSV。`visualize_data` 读取这份 CSV，把地区放在横轴、销售额放在纵轴。当前 my_agent.py 把 visualize_data 注册给了 admin 用户组。 [工具注册 (line 132)](C:/Users/LKZ666/Desktop/aagent/QueryMind-main/my_agent.py:132)"""
 
             # Generate chart using PlotlyChartGenerator
             logger.info("Generating chart...")

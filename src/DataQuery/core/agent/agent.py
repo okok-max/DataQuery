@@ -413,7 +413,6 @@ class Agent:
 
         logger.info("Initialized Agent")
 
-    #这个 send_message() 是 Agent 对外的消息处理入口，也是 _send_message() 的异常保护层。
     async def send_message(
         self,
         request_context: RequestContext,
@@ -452,7 +451,7 @@ class Agent:
             )
 
             # Log to observability provider if available
-            if self.observability_provider:  #记录错误类型、错误信息和会话 ID，并提交错误次数：
+            if self.observability_provider:
                 try:
                     error_span = await self.observability_provider.create_span(
                         "agent.send_message.error",
@@ -514,7 +513,7 @@ class Agent:
                 )
             )
 
-    async def _send_message(  #Agent 处理一条用户消息的内部入口。它接收请求上下文和消息内容，并逐步产出 UiComponent，让前端更新界面。
+    async def _send_message(
         self,
         request_context: RequestContext,
         message: str,
@@ -542,7 +541,7 @@ class Agent:
 
         user = await self.user_resolver.resolve_user(request_context)
 
-        if self.observability_provider and user_resolution_span:  #识别用户这一步的耗时
+        if self.observability_provider and user_resolution_span:
             user_resolution_span.set_attribute("user_id", user.id)
             await self.observability_provider.end_span(user_resolution_span)
             if user_resolution_span.duration_ms():
@@ -553,7 +552,7 @@ class Agent:
                 )
 
         # Check if this is a starter UI request (empty message or explicit metadata flag)
-        is_starter_request = (not message.strip()) or request_context.metadata.get(  #判断当前请求是否在索取聊天界面的初始内容，并为这个处理过程创建性能追踪。
+        is_starter_request = (not message.strip()) or request_context.metadata.get(
             "starter_ui_request", False
         )
 
@@ -563,9 +562,9 @@ class Agent:
             if self.observability_provider:
                 starter_span = await self.observability_provider.create_span(
                     "agent.workflow_handler.starter_ui", attributes={"user_id": user.id}
-                )  #开始追踪“工作流生成初始界面”这一步，并附加当前用户 ID。
+                )
 
-            try:  #为初始界面请求准备会话上下文——能读取就使用已有会话，读取不到就创建一个内存中的空会话。
+            try:
                 # Load or create conversation for context
                 if conversation_id is None:
                     conversation_id = str(uuid.uuid4())
@@ -592,12 +591,12 @@ class Agent:
 
                 if components:
                     # Yield the starter UI components
-                    for component in components:  #依次发送初始界面组件，再把界面设为“准备就绪”，启用聊天输入框。
+                    for component in components:
                         yield component
 
                     # Yield finalization components
                     yield UiComponent(  # type: ignore
-                        rich_component=StatusBarUpdateComponent(  #yield给send_message()的调用者一个状态栏组件，告诉前端“工作流已完成”，并显示“准备就绪”。
+                        rich_component=StatusBarUpdateComponent(
                             status="idle",
                             message="Ready",
                             detail="Choose an option or type a message",
@@ -609,7 +608,7 @@ class Agent:
                         )
                     )
 
-                if self.observability_provider and starter_span:  #结束初始界面处理的追踪，并记录这一阶段的耗时。
+                if self.observability_provider and starter_span:
                     await self.observability_provider.end_span(starter_span)
                     if starter_span.duration_ms():
                         await self.observability_provider.record_metric(
@@ -636,7 +635,7 @@ class Agent:
             return
 
         # Create observability span for entire message processing
-        message_span = None  #开始追踪后续的消息处理过程，并附加用户和会话信息。
+        message_span = None
         if self.observability_provider:
             message_span = await self.observability_provider.create_span(
                 "agent.send_message",
@@ -647,7 +646,7 @@ class Agent:
             )
 
         # Run before_message hooks with observability
-        modified_message = message  #在正式处理消息前，按顺序执行前置 Hook，让它们有机会修改消息。
+        modified_message = message
         for hook in self.hooks:
             hook_span = None
             if self.observability_provider:
@@ -656,7 +655,7 @@ class Agent:
                     attributes={"hook": hook.__class__.__name__},
                 )
 
-            hook_result = await hook.before_message(user, modified_message)  #按顺序处理
+            hook_result = await hook.before_message(user, modified_message)
             if hook_result is not None:
                 modified_message = hook_result
 
@@ -675,7 +674,7 @@ class Agent:
                     )
 
         # Use the potentially modified message
-        message = modified_message  #采用 Hook 处理后的消息，准备会话和请求 ID，再通知前端进入处理中状态。
+        message = modified_message
 
         # Generate conversation ID and request ID if not provided
         if conversation_id is None:
@@ -693,7 +692,7 @@ class Agent:
         )
 
         # Load or create conversation with observability (but don't add message yet)
-        conversation_span = None  #加载当前用户的会话；读不到时创建空会话，并记录加载阶段的监控信息。
+        conversation_span = None
         if self.observability_provider:
             conversation_span = await self.observability_provider.create_span(
                 "agent.conversation.load",
@@ -763,7 +762,7 @@ class Agent:
                     attributes={"user_id": user.id, "conversation_id": conversation_id},
                 )
 
-            try:  #先让工作流尝试处理消息；如果工作流接管，就使用它的结果更新会话和界面，跳过普通 LLM 对话流程。
+            try:
                 workflow_result = await self.workflow_handler.try_handle(
                     self, user, conversation, message
                 )
@@ -826,7 +825,7 @@ class Agent:
                     await self.observability_provider.end_span(trigger_span)
 
         # Persist new conversation to store before adding message
-        if is_new_conversation:  #这段代码负责：在工作流没有接管消息时，进入普通处理流程，保存新会话、加入用户消息，并向前端显示一个待处理任务。
+        if is_new_conversation:
             await self.conversation_store.update_conversation(conversation)
 
         # Parse once per user turn, after command workflows and before tools.
@@ -903,7 +902,7 @@ class Agent:
         )
 
         # Collect available UI features for auditing
-        ui_features_available = []  #当前用户可使用的 UI 功能，以及是否启用工具记忆的会话隔离标记。
+        ui_features_available = []
         for feature_name in self.config.ui_features.feature_group_access.keys():
             if self.config.ui_features.can_user_access_feature(feature_name, user):
                 ui_features_available.append(feature_name)
@@ -936,7 +935,7 @@ class Agent:
         )
 
         # Enrich context with additional data with observability
-        for enricher in self.context_enrichers:  #上下文增强
+        for enricher in self.context_enrichers:
             enrichment_span = None
             if self.observability_provider:
                 enrichment_span = await self.observability_provider.create_span(
@@ -957,7 +956,7 @@ class Agent:
                     )
 
         # Get available tools for user with observability
-        schema_span = None  #获取当前用户有权限调用的工具定义，并记录工具数量和获取耗时。
+        schema_span = None
         if self.observability_provider:
             schema_span = await self.observability_provider.create_span(
                 "agent.tool_schemas.fetch", attributes={"user_id": user.id}
@@ -1015,7 +1014,7 @@ class Agent:
                     attributes={"tool_count": len(tool_schemas)},
                 )
 
-            visible_tool_schemas, system_prompt, prepared_metadata = (  #确定可见工具、系统提示词和治理元数据
+            visible_tool_schemas, system_prompt, prepared_metadata = (
                 await self._prepare_turn_prompt(
                     user=user,
                     user_message=message,
@@ -1039,7 +1038,7 @@ class Agent:
                     )
 
             # Build LLM request for the current turn
-            request = await self._build_llm_request(  #构建llmrequest
+            request = await self._build_llm_request(
                 conversation,
                 visible_tool_schemas,
                 user,
@@ -1058,7 +1057,6 @@ class Agent:
                 context.metadata.update(request.metadata)
 
             # Handle tool calls
-            #识别模型提出的工具调用，先把调用记录加入会话，再按用户的 UI 权限展示工具执行前的说明。
             if response.is_tool_call():
                 tool_iterations += 1
 
@@ -1073,12 +1071,12 @@ class Agent:
 
                 if response.content is not None:
                     # Yield any partial content from the assistant before tool execution
-                    has_tool_invocation_message_in_chat = (  #这是展示方式的权限，不决定是否允许执行工具。工具执行权限仍由注册表检查。
+                    has_tool_invocation_message_in_chat = (
                         self.config.ui_features.can_user_access_feature(
                             UiFeature.UI_FEATURE_SHOW_TOOL_INVOCATION_MESSAGE_IN_CHAT,
                             user,
                         )
-                    )  #允许展示，就发送正文和执行状态
+                    )
                     if has_tool_invocation_message_in_chat:
                         yield UiComponent(
                             rich_component=RichTextComponent(
@@ -1104,7 +1102,6 @@ class Agent:
                         )
 
                 # Collect all tool results first
-                # Collect all tool results first这段代码负责：遍历模型提出的工具调用，为每个调用准备任务信息，并判断用户能否看到工具名称。
                 tool_results = []
                 for i, tool_call in enumerate(response.tool_calls or []):
                     # Add task for this tool execution
@@ -1115,20 +1112,18 @@ class Agent:
                     )
 
                     has_tool_names_access = (
-                        self.config.ui_features.can_user_access_feature(  #判断当前用户是否允许看到工具名称，供后续界面逻辑使用。
+                        self.config.ui_features.can_user_access_feature(
                             UiFeature.UI_FEATURE_SHOW_TOOL_NAMES, user
                         )
                     )
 
                     # Audit UI feature access check
-                    # Audit UI feature access check#记录工具名称的展示权限检查，按权限显示任务，再取出模型附带的文字。
-                    if (  #已配置审计记录器。
-                        # 审计功能开启。
-                        # 允许记录 UI 功能权限检查。
+                    # Audit UI feature access check
+                    if (
                         self.audit_logger
                         and self.config.audit_config.enabled
                         and self.config.audit_config.log_ui_feature_checks
-                    ):  #保存权限检查事件
+                    ):
                         await self.audit_logger.log_ui_feature_access(
                             user=user,
                             feature_name=UiFeature.UI_FEATURE_SHOW_TOOL_NAMES,
@@ -1140,7 +1135,6 @@ class Agent:
                             request_id=request_id,
                         )
 
-                    #有展示权限，才发送工具任务
                     if has_tool_names_access:
                         yield UiComponent(  # type: ignore
                             rich_component=TaskTrackerUpdateComponent.add_task(
@@ -1148,11 +1142,10 @@ class Agent:
                             )
                         )
 
-                    #把模型响应中的文字保存到变量，供后续处理。
                     response_str = response.content
 
                     # Use primitive StatusCard instead of semantic ToolExecutionComponent
-                    tool_status_card = StatusCardComponent(  #准备工具执行状态卡片，并检查用户是否允许查看工具参数。
+                    tool_status_card = StatusCardComponent(
                         title=f"Executing {tool_call.name}",
                         status="running",
                         description=f"Running tool with {len(tool_call.arguments)} arguments",
@@ -1171,7 +1164,7 @@ class Agent:
                         self.audit_logger
                         and self.config.audit_config.enabled
                         and self.config.audit_config.log_ui_feature_checks
-                    ):  #保存权限检查事件
+                    ):
                         await self.audit_logger.log_ui_feature_access(
                             user=user,
                             feature_name=UiFeature.UI_FEATURE_SHOW_TOOL_ARGUMENTS,
@@ -1192,8 +1185,6 @@ class Agent:
                         )
 
                     # Run before_tool hooks with observability
-                    # Run before_tool hooks with observability找到即将执行的工具，在执行前依次调用 Hook，并记录每个 Hook 的耗时
-                    #get_tool(tool_call.name) 按名称从注册表拿到工具对象。
                     tool = await self.tool_registry.get_tool(tool_call.name)
                     if tool:
                         for hook in self.hooks:
@@ -1226,7 +1217,6 @@ class Agent:
                                     )
 
                     # Execute tool with observability
-                    # Execute tool with observability执行工具
                     tool_exec_span = None
                     if self.observability_provider:
                         tool_exec_span = await self.observability_provider.create_span(
@@ -1236,8 +1226,6 @@ class Agent:
                                 "arg_count": len(tool_call.arguments),
                             },
                         )
-#交给注册表执行。 result = await self.tool_registry.execute(tool_call, context)
-#是实际触发执行的一行。注册表负责找到对应工具、校验模型传来的参数，再调用工具的 execute()
                     result = await self.tool_registry.execute(tool_call, context)
                     if "topic_scope_id" in turn_metadata:
                         result.metadata["topic_scope_id"] = turn_metadata["topic_scope_id"]
@@ -1248,10 +1236,8 @@ class Agent:
                             tool_exec_span.set_attribute(
                                 "error", result.error or "unknown"
                             )
-                        #记录调用过程。 配置了 observability_provider 时，
-                        #代码会为每个前置钩子和工具执行分别创建 span。`span` 记录单次调用，例如工具名、参数个数、是否成功和失败原因
                         await self.observability_provider.end_span(tool_exec_span)
-                        if tool_exec_span.duration_ms():#record_metric()` 则记录耗时
+                        if tool_exec_span.duration_ms():
                             await self.observability_provider.record_metric(
                                 "agent.tool.duration",
                                 tool_exec_span.duration_ms() or 0,
@@ -1263,7 +1249,6 @@ class Agent:
                             )
 
                     # Run after_tool hooks with observability
-                    #工具执行后，让 Hook 处理结果；再把最新的 Schema 或 SQL 状态同步到上下文，供后续工具和模型请求使用。
                     for hook in self.hooks:
                         hook_span = None
                         if self.observability_provider:
@@ -1296,12 +1281,11 @@ class Agent:
                                     },
                                 )
 
-                    #Schema 检索完成后，同步最新检索状态
                     if tool_call.name == "schema_retrieve":
                         live_schema_snapshot = _build_live_schema_snapshot(
                             result.metadata,
                             success=result.success,
-                        )  #根据处理后的工具元数据和成功标记，构建最新的 Schema 快照，例如已选表、检索摘要及治理状态。
+                        )
                         if live_schema_snapshot:
                             result.metadata.update(live_schema_snapshot)
                             context.metadata.update(live_schema_snapshot)
@@ -1310,14 +1294,13 @@ class Agent:
                         live_sql_snapshot = _build_live_sql_snapshot(
                             result.metadata,
                             success=result.success,
-                        )  #根据处理后的工具元数据和成功标记，构建最新的 SQL 快照，例如执行语句、结果摘要及治理状态。
+                        )
                         if live_sql_snapshot:
                             result.metadata.update(live_sql_snapshot)
                             context.metadata.update(live_sql_snapshot)
                             request_metadata.update(live_sql_snapshot)
 
                     # Update status card to show completion
-                    # Update status card to show completion根据工具执行结果，准备状态卡片的最终状态和说明文字。
                     final_status = "success" if result.success else "error"
                     final_description = (
                         f"Tool completed successfully"
@@ -1332,7 +1315,7 @@ class Agent:
                     )
 
                     # Audit UI feature access check
-                    if (  #记录工具参数的展示权限，然后在允许时，把执行状态卡片更新为成功或失败。
+                    if (
                         self.audit_logger
                         and self.config.audit_config.enabled
                         and self.config.audit_config.log_ui_feature_checks
@@ -1468,7 +1451,7 @@ class Agent:
 
                 # Rebuild request with tool responses
                 request_metadata["tool_iterations"] = tool_iterations
-            else:  #如果没有工具调用，就把模型响应的文字加入会话，并更新界面状态和输入框提示。
+            else:
                 # Update status to idle and set completion message
                 yield UiComponent(  # type: ignore
                     rich_component=StatusBarUpdateComponent(
@@ -1595,7 +1578,6 @@ You can:
                     )
 
         # End observability span and record metrics
-        # End observability span and record metrics结束本次消息处理的监控，记录工具循环次数、是否达到上限，以及处理耗时。
         if self.observability_provider and message_span:
             message_span.set_attribute("tool_iterations", tool_iterations)
 
@@ -1621,7 +1603,6 @@ You can:
         """Get tools available to the user."""
         return await self.tool_registry.get_schemas(user)
 
-    #为当前处理轮次准备三样东西：模型可见的工具列表、系统提示词，以及合并后的请求元数据。
     async def _prepare_turn_prompt(
         self,
         *,
@@ -1640,15 +1621,12 @@ You can:
             visible_tool_schemas = [tool for tool in visible_tool_schemas if tool.name == "schema_retrieve"]
 
         if self.schema_governance_manager is not None and not reference_only:
-            #先复制工具列表和请求元数据
-            #合并最新的 Schema 治理状态
             governance_snapshot = await self.schema_governance_manager.build_request_metadata(
                 conversation_id=scope_id
             )
             if governance_snapshot:
-                merged_metadata.update(governance_snapshot)  #获取当前会话的检索计数、锁定状态、最近摘要等
+                merged_metadata.update(governance_snapshot)
 
-            #必要时隐藏 Schema 检索工具
             hide_schema_tool, _ = await self.schema_governance_manager.should_hide_schema_tool(
                 conversation_id=scope_id
             )
@@ -1659,7 +1637,6 @@ You can:
                     if tool.name != self.schema_governance_manager.policy.schema_tool_name
                 ]
 
-        #根据用户和可见工具生成系统提示词
         system_prompt = await self.system_prompt_builder.build_system_prompt(
             user, visible_tool_schemas
         )
@@ -1697,7 +1674,6 @@ You can:
 
         return visible_tool_schemas, system_prompt, merged_metadata
 
-    #把会话历史整理成 LLM 消息，先经过过滤，再补充相关上下文，为后续构建 LlmRequest 做准备。
     async def _build_llm_request(
         self,
         conversation: Conversation,
@@ -1733,7 +1709,7 @@ You can:
                         tags={"filter": filter.__class__.__name__},
                     )
 
-        messages = []  #合并消息元数据与本轮请求元数据
+        messages = []
         request_annotations = {
             key: value for key, value in (request_metadata or {}).items()
             if key not in {"intent_analysis", "resolved_user_message", "message_type", "advisory_type"}
@@ -1879,7 +1855,6 @@ You can:
 
         return response
 
-    #前置处理 → 流式接收 → 累积结果 → 结束计时 → 构建响应 → 后置处理。
     async def _handle_streaming_response(self, request: LlmRequest) -> LlmResponse:
         """Handle streaming response from LLM."""
         # Apply before_llm_request middlewares with observability

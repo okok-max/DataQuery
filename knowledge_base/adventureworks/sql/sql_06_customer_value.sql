@@ -1,5 +1,3 @@
--- 2024 年已发货商品销售额最高的 20 个客户，保留客户主数据并显示名称
--- 本查询将没有匹配订单的主数据客户金额显示为 0；命名采用门店优先的示例约定。
 WITH spend AS (
     SELECT customerid, COUNT(*) AS order_count, SUM(subtotal) AS product_sales_amount
     FROM sales.salesorderheader

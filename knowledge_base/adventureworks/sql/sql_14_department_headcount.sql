@@ -1,5 +1,3 @@
--- 每个部门当前在职员工数，包括零人部门
--- 人数使用员工去重，部门展示包括零人部门。
 WITH headcount AS (
     SELECT dh.departmentid, COUNT(DISTINCT e.businessentityid) AS employee_count
     FROM humanresources.employeedepartmenthistory dh

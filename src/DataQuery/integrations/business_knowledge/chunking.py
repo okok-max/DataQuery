@@ -16,11 +16,10 @@ class KnowledgeChunk:
     metadata: dict[str, Any]
 
     @property
-    def content_hash(self) -> str:#像访问字段一样获取计算结果
+    def content_hash(self) -> str:
         # ACL, provenance or review changes must also invalidate the stored row.
         payload = json.dumps([self.title, self.content, self.metadata], sort_keys=True, ensure_ascii=False)
-        #将标题、正文、元数据转换为 JSON 字符串
-        return hashlib.sha256(payload.encode()).hexdigest()#计算 SHA-256 内容指纹
+        return hashlib.sha256(payload.encode()).hexdigest()
 
     def as_dict(self):
         return {**self.__dict__, 'content_hash': self.content_hash}
@@ -40,13 +39,12 @@ def _sections(text: str):
     if current_title:
         yield current_title, '\n'.join(lines).strip()
 
-#读取知识库文件，检查每条知识记录，将内容按章节切分，最后生成一组 KnowledgeChunk 对象。
 def load_chunks(source: Path, max_chars: int = 4000) -> list[KnowledgeChunk]:
     records = [json.loads(line) for line in source.read_text(encoding='utf-8').splitlines() if line.strip()]
     chunks, document_ids = [], set()
     for record in records:
         document_id = record['id']
-        if document_id in document_ids:#读取文件中的知识记录
+        if document_id in document_ids:
             raise ValueError(f'Duplicate knowledge document ID: {document_id}')
         document_ids.add(document_id)
         metadata = dict(record['metadata'])

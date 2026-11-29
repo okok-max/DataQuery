@@ -47,7 +47,7 @@ class DefaultLlmContextEnhancer(LlmContextEnhancer):
     ) -> str:
         return system_prompt
 
-    async def enhance_user_messages(#读取并提供相关记忆
+    async def enhance_user_messages(
         self, messages: list["LlmMessage"], user: "User"
     ) -> list["LlmMessage"]:
         """Inject relevant memories as a user-side advisory message."""

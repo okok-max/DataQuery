@@ -251,14 +251,14 @@ class LocalFileSystem(FileSystem):
         matches: List[FileSearchMatch] = []
         query_lower = trimmed_query.lower()
 
-        for path in user_dir.rglob("*"):#遍历所有子目录和文件
+        for path in user_dir.rglob("*"):
             if len(matches) >= max_results:
                 break
 
             if not path.is_file():
                 continue
 
-            relative_path = path.relative_to(user_dir).as_posix()#绝对目录
+            relative_path = path.relative_to(user_dir).as_posix()
             include_entry = False
             snippet: Optional[str] = None
 
@@ -266,7 +266,7 @@ class LocalFileSystem(FileSystem):
                 include_entry = True
                 snippet = FILENAME_MATCH_SNIPPET
 
-            content: Optional[str] = None#存取文件内容
+            content: Optional[str] = None
             if include_content:
                 try:
                     size = path.stat().st_size

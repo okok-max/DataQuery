@@ -1,5 +1,3 @@
--- 2024 年已发货商品按大分类汇总销量、折后销售额和加权成交单价
--- 按明细公式计算折后金额，不使用头表 subtotal 分摊。
 SELECT c.productcategoryid,
        COALESCE(c.name, '未分类') AS category_name,
        SUM(d.orderqty) AS units_sold,

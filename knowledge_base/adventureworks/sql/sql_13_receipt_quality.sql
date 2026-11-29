@@ -1,5 +1,3 @@
--- 按供应商汇总 2024 年下单的已完成采购订单明细累计接收量和加权拒收百分比
--- 这里按采购下单年筛选；不声称有实际收货事件时间。
 SELECT h.vendorid, v.name AS vendor_name,
        SUM(d.receivedqty) AS recorded_received_quantity,
        SUM(d.rejectedqty) AS recorded_rejected_quantity,

@@ -13,16 +13,15 @@ from ...integrations.business_knowledge.config import env_enabled
 logger = logging.getLogger(__name__)
 
 
-#业务知识库与 LLM 上下文之间的连接层：负责检索相关业务知识，后续再将这些知识补充到模型的输入中
 class BusinessKnowledgeContextEnhancer(LlmContextEnhancer):
     def __init__(self, store, *, max_context_chars=6500, cache_size=128, cache_ttl=300):
         self.store = store
         self.max_context_chars = max_context_chars
         self.cache_size = cache_size
         self.cache_ttl = cache_ttl
-        self._cache = OrderedDict()  #OrderedDict 是有序字典，可以保存缓存结果，并方便地调整条目顺序、移除最旧条目
+        self._cache = OrderedDict()
         self._pending = {}
-        self._lock = asyncio.Lock()  #用于协调多个异步任务对缓存、待完成任务字典等共享状态的访问。
+        self._lock = asyncio.Lock()
 
     async def _safe_search(self, query, groups):
         try:
@@ -33,30 +32,28 @@ class BusinessKnowledgeContextEnhancer(LlmContextEnhancer):
             logger.warning('Business knowledge retrieval unavailable (%s)', type(exc).__name__)
             return []
 
-    #这个 _retrieve() 方法是在知识检索外面加上缓存和相同请求复用，避免重复调用 BGE-M3 和数据库。
     async def _retrieve(self, query, groups, key):
         if key is None:
-            return await self._safe_search(query, groups)  #没有缓存键 → 直接检索
+            return await self._safe_search(query, groups)
         async with self._lock:
-            cached = self._cache.get(key)  #读取缓存并检查有效期
+            cached = self._cache.get(key)
             if cached and time.monotonic() - cached[0] < self.cache_ttl:
-                self._cache.move_to_end(key)  #把刚访问的条目移动到有序字典末尾，表示它最近被使用过。
+                self._cache.move_to_end(key)
                 return cached[1]
-            task = self._pending.get(key)  #_pending 保存正在进行的检索任务，例如：
-            if task is None:  #将异步检索安排为一个任务
+            task = self._pending.get(key)
+            if task is None:
                 task = asyncio.create_task(self._safe_search(query, groups))
-                self._pending[key] = task  #add_done_callback() 注册一个回调：任务完成或取消后会执行。
+                self._pending[key] = task
                 task.add_done_callback(lambda done: self._pending.pop(key, None) if self._pending.get(key) is done else None)
         hits = await asyncio.shield(task)
         async with self._lock:
-            self._pending.pop(key, None)  #拿到结果后，写入缓存
+            self._pending.pop(key, None)
             self._cache[key] = (time.monotonic(), hits)
             self._cache.move_to_end(key)
             while len(self._cache) > self.cache_size:
                 self._cache.popitem(last=False)
         return hits
 
-    #把检索到的业务知识真正加入 LLM 输入消息的地方。
     async def enhance_user_messages(self, messages, user):
         base = [m for m in messages if (m.metadata or {}).get('advisory_type') != 'business_knowledge']
         query = _find_last_user_message(base)

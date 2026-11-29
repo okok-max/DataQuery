@@ -228,11 +228,10 @@ class PlotlyChartGenerator:
         return any(hint in normalized for hint in self.MEASURE_HINT_WEIGHTS)
 
     def _cardinality_metrics(self, series: pd.Series) -> Tuple[int, float]:
-        unique_count = int(series.nunique(dropna=True))#统计不同的非空值。重复值只算一次，空值不参与计数
-        unique_ratio = unique_count / max(len(series), 1)#用不同值的数量除以总行数
+        unique_count = int(series.nunique(dropna=True))
+        unique_ratio = unique_count / max(len(series), 1)
         return unique_count, unique_ratio
 
-#给一列打分，判断它有多适合当分组维度
     def _numeric_dimension_score(self, df: pd.DataFrame, column_name: str) -> int:
         series = df[column_name]
         unique_count, unique_ratio = self._cardinality_metrics(series)
@@ -323,16 +322,16 @@ class PlotlyChartGenerator:
         if not dimension_cols:
             return None
 
-        textual_candidates = [#优先从「看起来不像 ID 的文本列」里选
+        textual_candidates = [
             column for column in dimension_cols if column in textual_cols and not self._looks_like_identifier_column(column)
         ]
         if textual_candidates:
             candidates = textual_candidates
-        else:#再考虑其他文本维度，最后才从全部维度里选
+        else:
             candidates = [column for column in dimension_cols if column in textual_cols] or dimension_cols
 
         textual_set = set(textual_cols)
-        return max(#确定候选后，按维度评分排序，文本列额外加 10 分。分数相同就选 DataFrame 中位置更靠前的列。
+        return max(
             candidates,
             key=lambda column: (
                 self._numeric_dimension_score(df, column)
@@ -341,7 +340,7 @@ class PlotlyChartGenerator:
             ),
         )
 
-    def _choose_secondary_dimension(#先排除已选中的主维度，然后优先选不同值更少的列。
+    def _choose_secondary_dimension(
         self,
         df: pd.DataFrame,
         dimension_cols: List[str],
@@ -360,7 +359,7 @@ class PlotlyChartGenerator:
             ),
         )
 
-    def _choose_primary_measure(#选主指标。 在 measure_cols 里选指标评分最高的一列
+    def _choose_primary_measure(
         self, df: pd.DataFrame, measure_cols: List[str]
     ) -> Optional[str]:
         if not measure_cols:
@@ -387,7 +386,7 @@ class PlotlyChartGenerator:
         unique_categories = df[dimension_cols[0]].nunique(dropna=True)
         return 2 <= unique_categories <= 12
 
-    def _format_category_series(self, series: pd.Series) -> pd.Series:#整理分类标签
+    def _format_category_series(self, series: pd.Series) -> pd.Series:
         return series.map(lambda value: "Missing" if pd.isna(value) else str(value))
 
     def _apply_standard_layout(self, fig: go.Figure) -> go.Figure:
@@ -399,7 +398,7 @@ class PlotlyChartGenerator:
         return fig
 
     def _create_histogram(self, df: pd.DataFrame, column: str, title: str) -> go.Figure:
-        fig = px.histogram(#看数值分布
+        fig = px.histogram(
             df,
             x=column,
             title=title,
@@ -409,7 +408,7 @@ class PlotlyChartGenerator:
         self._apply_standard_layout(fig)
         return fig
 
-    def _create_bar_chart(#比较各类别的总量
+    def _create_bar_chart(
         self, df: pd.DataFrame, x_col: str, y_col: str, title: str
     ) -> go.Figure:
         agg_df = df.groupby(x_col, dropna=False)[y_col].sum().reset_index()
@@ -506,7 +505,6 @@ class PlotlyChartGenerator:
         )
         self._apply_standard_layout(fig)
         return fig
-#先从数据里选出主维度、次维度和主指标，再决定画分组柱状图、普通柱状图，还是用其他图表展示。它返回 (fig, 图表类型)。
     def _create_bar_family_chart(
         self,
         df: pd.DataFrame,

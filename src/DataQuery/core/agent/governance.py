@@ -184,24 +184,24 @@ class SchemaGovernanceManager:
         result_metadata = dict(result_metadata or {})
         state = await self.get_state(conversation_id)
         async with self._lock:
-            current = self._states[state.conversation_id]#随后根据状态对象里的会话 ID，从字典中取出当前状态：
-            current.last_schema_metadata = dict(result_metadata or {})#保存最近一次工具结果
+            current = self._states[state.conversation_id]
+            current.last_schema_metadata = dict(result_metadata or {})
 
             current.schema_retrieve_calls += 1
-            raw_selected_tables = result_metadata.get("selected_tables") or []#从元数据中取出 "selected_tables"。如果不存在或值为空，就使用空列表。
-            selected_tables = []#保存整理后的表名，保留原来的出现顺序。
-            seen_local = set()#录本次循环已经处理过的表名，用于去重。
+            raw_selected_tables = result_metadata.get("selected_tables") or []
+            selected_tables = []
+            seen_local = set()
             for table in raw_selected_tables:
                 table_name = str(table).strip()
                 if not table_name or table_name in seen_local:
                     continue
                 seen_local.add(table_name)
-                selected_tables.append(table_name)#本次检索选中的表。
+                selected_tables.append(table_name)
 
             total_results = int(
                 result_metadata.get("total_results") or len(selected_tables) or 0
             )
-            new_tables = [#本次选中、但之前没见过的表
+            new_tables = [
                 table for table in selected_tables if table not in current.seen_schema_tables
             ]
 
@@ -210,7 +210,7 @@ class SchemaGovernanceManager:
             else:
                 current.schema_retrieve_failures += 1
 
-            normalized_query = _normalize_text(result_metadata.get("query"))#判断本次检索是否与上一次相同，并记录连续重复的次数。
+            normalized_query = _normalize_text(result_metadata.get("query"))
             if normalized_query:
                 if normalized_query == current.last_schema_query:
                     current.consecutive_same_query_calls += 1
@@ -218,19 +218,19 @@ class SchemaGovernanceManager:
                     current.consecutive_same_query_calls = 1
                     current.last_schema_query = normalized_query
 
-            if total_results <= 0:#. 没有结果时，两个计数都加一
+            if total_results <= 0:
                 current.consecutive_empty_results += 1
                 current.consecutive_no_new_tables += 1
-            else:#有结果时，清零连续空结果次数
+            else:
                 current.consecutive_empty_results = 0
-                if new_tables:#有新表时，清零计数并记录表名
+                if new_tables:
                     current.consecutive_no_new_tables = 0
                     current.seen_schema_tables.update(selected_tables)
                 else:
-                    current.consecutive_no_new_tables += 1#有结果，但没有新表时
+                    current.consecutive_no_new_tables += 1
 
-            self._update_lock_state(current)#根据计数判断是否锁定
-            current.last_schema_summary = self._build_schema_summary(#生成并保存本次检索摘要
+            self._update_lock_state(current)
+            current.last_schema_summary = self._build_schema_summary(
                 current,
                 result_metadata=result_metadata,
                 selected_tables=selected_tables,
@@ -240,7 +240,7 @@ class SchemaGovernanceManager:
             )
             return current
 
-    async def should_inject_recap(#当前是否需要提醒 LLM 回到核心目标，停止反复探索表结构，转向编写和执行 SQL。
+    async def should_inject_recap(
         self,
         *,
         conversation_id: str,
@@ -254,7 +254,7 @@ class SchemaGovernanceManager:
 
         state = await self.get_state(conversation_id)
         async with self._lock:
-            current = self._states[state.conversation_id]#如果最近提醒过的请求就是当前请求，直接返回 False。
+            current = self._states[state.conversation_id]
             if current.last_recap_request_id == request_id:
                 return False
 
@@ -276,7 +276,7 @@ class SchemaGovernanceManager:
                 return True
             return False
 
-    async def should_hide_schema_tool(#检查当前会话是否已经锁定 Schema 检索，告诉调用方是否要隐藏 schema_retrieve 工具。
+    async def should_hide_schema_tool(
         self,
         *,
         conversation_id: str,
@@ -289,7 +289,7 @@ class SchemaGovernanceManager:
                 return True, current.lock_reason
             return False, None
 
-    async def build_request_metadata(#把当前会话的治理状态整理成一个字典，供后续放入 request.metadata 使用。
+    async def build_request_metadata(
         self,
         *,
         conversation_id: str,
@@ -324,7 +324,7 @@ class SchemaGovernanceManager:
                 snapshot["schema_governance"]["allow_metadata_query"] = True
             return snapshot
 
-    async def build_prompt_block(self, *, conversation_id: str) -> str:#根据当前会话的治理状态，拼出一段给 LLM 使用的提示词。
+    async def build_prompt_block(self, *, conversation_id: str) -> str:
         """Render the governance prompt block for the current conversation."""
         state = await self.get_state(conversation_id)
         async with self._lock:
@@ -463,7 +463,7 @@ def build_schema_governance_stack(
 
     effective_policy = policy or SchemaGovernancePolicy.from_env()
     manager = SchemaGovernanceManager(effective_policy)
-    return SchemaGovernanceStack(#Hook 负责观察和记录，Manager 负责判断，Middleware 负责在请求时应用这些判断。
+    return SchemaGovernanceStack(
         policy=effective_policy,
         manager=manager,
         hook=SchemaGovernanceHook(manager),

@@ -1,5 +1,3 @@
--- 2024 年每月已发货订单数和商品销售额，显示完整 12 个月
--- 月份表独立生成，时间范围固定；补零不代表当前年份具有完整数据。
 WITH months AS (
     SELECT GENERATE_SERIES(TIMESTAMP '2024-01-01', TIMESTAMP '2024-12-01', INTERVAL '1 month')::date AS month
 ), monthly AS (

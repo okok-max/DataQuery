@@ -105,9 +105,6 @@ export interface ApiClientConfig {
   timeout?: number;
   customHeaders?: Record<string, string>;
 }
-/**
- * API 客户端，负责与后端通信。你贴出的部分是它的属性声明和构造函数：保存后端地址、接口路径、超时设置和请求头。
- */
 export class DataQueryApiClient {
   public readonly baseUrl: string;
   private sseEndpoint: string;
@@ -148,7 +145,6 @@ export class DataQueryApiClient {
 
   /**
    * Send message using Server-Sent Events (SSE) streaming
-   * 向后端发送聊天请求，持续读取 SSE 响应，把每条 JSON 数据解析成 ChatStreamChunk，逐条交给聊天页面处理。
    */
   async *streamChat(request: ChatRequest): AsyncGenerator<ChatStreamChunk, void, unknown> {
     const url = this.sseEndpoint.startsWith('http')

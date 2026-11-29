@@ -58,8 +58,8 @@ class Tool(ABC, Generic[T]):
         args_model = self.get_args_schema()
         # Get the schema - args_model should be a Pydantic model class
         schema = (
-            cast(Any, args_model).model_json_schema()#调用 Pydantic 模型的 model_json_schema 方法获取 JSON Schema
-            if hasattr(args_model, "model_json_schema")#检查args_model是否有model_json_schema方法
+            cast(Any, args_model).model_json_schema()
+            if hasattr(args_model, "model_json_schema")
             else {}
         )
         return ToolSchema(

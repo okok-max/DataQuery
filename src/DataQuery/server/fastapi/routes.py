@@ -104,7 +104,7 @@ async def _load_visible_conversations(store: Any, user: Any) -> List[Any]:
     return [conversation for conversation in conversations if _conversation_summary(conversation)]
 
 
-def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负责解析访问聊天历史接口的用户。
+def register_chat_routes(
     app: FastAPI, chat_handler: ChatHandler, config: Optional[Dict[str, Any]] = None
 ) -> None:
     """Register chat routes on FastAPI app.
@@ -116,7 +116,7 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
     """
     config = config or {}
 
-    async def _get_current_user(request: Request) -> Any:#这里的 Request 是 HTTP 请求对象，可以读取请求头和 Cookie；前面看的 ChatRequest 则描述聊天请求体中的消息、会话 ID 等数据。
+    async def _get_current_user(request: Request) -> Any:
         """Resolve the current user for chat history routes."""
         from ...core.user import User
 
@@ -131,7 +131,7 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
 
         from ...core.user.request_context import RequestContext
 
-        request_context = RequestContext(#将请求头和 Cookie 交给解析器
+        request_context = RequestContext(
             metadata={
                 "headers": dict(request.headers),
                 "cookies": dict(request.cookies),
@@ -194,7 +194,6 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
         </body>
         </html>
         """
-#这个函数是 聊天的 SSE 接口：接收前端请求，把 Agent 产生的响应块逐条转换成 JSON，通过同一个 HTTP 响应持续发送给前端。
     @app.post("/api/dataquery/v1/chat_sse")
     async def chat_sse(
         chat_request: ChatRequest, http_request: Request
@@ -206,7 +205,7 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
                 async for chunk in chat_handler.handle_stream(chat_request):
                     chunk_json = chunk.model_dump_json()
                     yield f"data: {chunk_json}\n\n"
-                yield "data: [DONE]\n\n"#先将模型序列化成 JSON 字符串，再加上 SSE 格式：前端收到后，提取 data: 后的内容，再用 JSON.parse() 解析。前端的 streamChat() 识别它后，停止继续读取。
+                yield "data: [DONE]\n\n"
             except Exception as e:
                 traceback.print_exc()
                 error_data = {
@@ -217,28 +216,27 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
                 }
                 yield f"data: {json.dumps(error_data)}\n\n"
 
-        return StreamingResponse(#StreamingResponse 持续读取生成器并发送数据，不需要等整个聊天处理完毕。
+        return StreamingResponse(
             generate(),
-            media_type="text/event-stream",#声明响应采用 SSE 格式
+            media_type="text/event-stream",
             headers={
                 "Cache-Control": "no-cache",
                 "Connection": "keep-alive",
-                "X-Accel-Buffering": "no",  # Disable nginx buffering提示 Nginx 不要缓存积攒响应再发送
+                "X-Accel-Buffering": "no",
             },
         )
-#与前面的 SSE 接口不同，这里由连接承载双向消息；一次回答完成后，连接仍可以继续接收下一条请求
     @app.websocket("/api/dataquery/v1/chat_websocket")
     async def chat_websocket(websocket: WebSocket) -> None:
         """WebSocket endpoint for real-time chat."""
-        await websocket.accept()#注册 WebSocket 路径，并接受浏览器发起的连接。
+        await websocket.accept()
 
         try:
             while True:
                 # Receive message
                 try:
-                    data = await websocket.receive_json()#receive_json() 等待并解析前端发送的 JSON。
-                    chat_request = ChatRequest(**data)#ChatRequest(**data) 将字典展开成参数，然后由 Pydantic 验证字段。
-                except Exception as e:#请求格式错误时，通知前端后继续等待
+                    data = await websocket.receive_json()
+                    chat_request = ChatRequest(**data)
+                except Exception as e:
                     traceback.print_exc()
                     await websocket.send_json(
                         {
@@ -251,10 +249,10 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
                 # Stream response
                 try:
                     async for chunk in chat_handler.handle_stream(chat_request):
-                        await websocket.send_json(chunk.model_dump())#model_dump() 得到字典，send_json() 负责 JSON 编码和发送。
+                        await websocket.send_json(chunk.model_dump())
 
                     # Send completion signal
-                    await websocket.send_json(#告诉前端本次回答结束，但不会退出 while True，因此还可以接收下一次请求。
+                    await websocket.send_json(
                         {
                             "type": "completion",
                             "data": {"status": "done"},
@@ -306,22 +304,22 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
             traceback.print_exc()
             raise HTTPException(status_code=500, detail=f"Chat failed: {str(e)}")
 
-    @app.get("/api/dataquery/v1/chat/conversations")#获取当前用户可见的历史会话，分页后返回会话摘要和分页信息。
+    @app.get("/api/dataquery/v1/chat/conversations")
     async def list_conversations(
         request: Request,
         limit: int = 50,
-        offset: int = 0,#跳过前多少个
+        offset: int = 0,
     ) -> Dict[str, Any]:
         """List chat conversations for the current user."""
         user = await _get_current_user(request)
-        store = _get_conversation_store()#取得当前用户和会话存储
+        store = _get_conversation_store()
 
         try:
-            conversations = await _load_visible_conversations(store, user)#调用辅助函数获取该用户可显示的会话。具体筛选和排序规则在这个辅助函数中。
+            conversations = await _load_visible_conversations(store, user)
             total_count = len(conversations)
             page = conversations[offset : offset + limit] if limit > 0 else conversations[offset:]
 
-            return {#将会话转换成摘要
+            return {
                 "conversations": [
                     summary
                     for summary in (
@@ -329,7 +327,7 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
                     )
                     if summary is not None
                 ],
-                "pagination": {#返回分页说明
+                "pagination": {
                     "limit": limit,
                     "offset": offset,
                     "total_count": total_count,
@@ -413,7 +411,7 @@ def register_chat_routes(#外层负责注册聊天路由，内部辅助函数负
             )
 
 
-def register_metrics_routes(#这个函数负责：注册 /metrics 接口，把 Agent 已收集的监控指标导出给 Prometheus 抓取。
+def register_metrics_routes(
     app: FastAPI, agent: Any, config: Optional[Dict[str, Any]] = None
 ) -> None:
     """Register Prometheus metrics routes on FastAPI app.
@@ -436,16 +434,16 @@ def register_metrics_routes(#这个函数负责：注册 /metrics 接口，把 A
             from prometheus_client import CONTENT_TYPE_LATEST
 
             # Check if agent has observability_provider
-            observability_provider = getattr(agent, "observability_provider", None)#获取 Agent 使用的监控对象。
+            observability_provider = getattr(agent, "observability_provider", None)
 
             if observability_provider is not None:
                 # Use the agent's observability provider
-                metrics_content = observability_provider.get_metrics()#让它导出自己收集的指标。这样能够读取前面那个独立 CollectorRegistry 中的 Agent 指标
+                metrics_content = observability_provider.get_metrics()
             else:
                 # Fallback: import and use default registry
                 from prometheus_client import generate_latest
 
-                metrics_content = generate_latest()#没有 Provider，使用默认注册表
+                metrics_content = generate_latest()
 
             return Response(
                 content=metrics_content,
@@ -462,7 +460,7 @@ def register_metrics_routes(#这个函数负责：注册 /metrics 接口，把 A
             )
 
 
-def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供前端 Schema 管理页面调用
+def register_schema_routes(
     app: FastAPI, agent: Any, config: Optional[Dict[str, Any]] = None
 ) -> None:
     """Register Schema Management API routes on FastAPI app.
@@ -541,7 +539,6 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
                 status_code=403,
                 detail="Admin access required for schema management"
             )
-#创建调用 Schema 管理服务所需的上下文。
     def _create_tool_context(user: Any, request_id: str = "schema-api") -> Any:
         """Create a ToolContext for service calls.
         
@@ -556,7 +553,7 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
         from ...core.user import User
         
         # Ensure user is a proper User object
-        if not isinstance(user, User):#如果已经是项目的 User 对象，直接使用
+        if not isinstance(user, User):
             user = User(
                 id=getattr(user, 'id', 'unknown'),
                 username=getattr(user, 'username', 'unknown'),
@@ -572,8 +569,7 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
             schema_memory=getattr(agent, 'schema_memory', None),
             schema_management_service=getattr(agent, 'schema_management_service', None),
         )
-#表结构管理页面的“查询表列表”接口：检查管理员权限，调用管理服务获取表结构和完整度，再整理成前端需要的 JSON 数据。
-    @app.get("/api/dataquery/v1/schema/tables")#前端发送 GET 请求到这个地址时，就会执行该函数。
+    @app.get("/api/dataquery/v1/schema/tables")
     async def list_tables(
         request: Request,
         domain: Optional[str] = None,
@@ -589,7 +585,7 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
         user = await _get_current_user(request)
         await _check_admin(user)
         
-        service = getattr(agent, 'schema_management_service', None)#从 agent 中取出之前配置的管理服务，例如：
+        service = getattr(agent, 'schema_management_service', None)
         if service is None:
             raise HTTPException(
                 status_code=500,
@@ -599,8 +595,8 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
         context = _create_tool_context(user)
         
         try:
-            stats = await service.get_statistics(context)#获取统计信息和表列表
-            tables = await service.list_tables(#然后查询本次需要展示的表：
+            stats = await service.get_statistics(context)
+            tables = await service.list_tables(
                 context,
                 domain_filter=domain,
                 incomplete_only=incomplete_only,
@@ -611,8 +607,8 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
             
             # Convert to frontend format
             table_list = []
-            for item in tables:#把内部对象转换成前端数据
-                table_list.append({#服务返回的是带属性的对象；这里提取需要的字段，构造普通字典。
+            for item in tables:
+                table_list.append({
                     "table_name": item.table_schema.table_name,
                     "schema_name": item.table_schema.schema_name,
                     "full_name": f"{item.table_schema.schema_name}.{item.table_schema.table_name}",
@@ -625,10 +621,10 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
                     "status_icon": "✅" if item.is_complete else "⚠️",
                 })
             
-            total_tables = stats.get("total_tables", len(table_list))#优先使用统计中的表总数；如果没有 total_tables 这个键，就使用本次返回的表数量
+            total_tables = stats.get("total_tables", len(table_list))
             page_size = limit if limit > 0 else len(table_list) or 1
 
-            return {#FastAPI 会把这些数据序列化成 JSON，前端据此显示表格、统计卡片和分页按钮
+            return {
                 "tables": table_list,
                 "statistics": {
                     "total_tables": stats.get("total_tables", len(table_list)),
@@ -683,11 +679,11 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
             if table is None:
                 raise HTTPException(status_code=404, detail=f"Table not found: {full_name}")
 
-            completeness = service._calculate_completeness(table)#根据表的业务说明、字段说明等信息计算完整度。
+            completeness = service._calculate_completeness(table)
             
             # Build response in frontend format
             fields = []
-            for field in table.field_definitions:#遍历每个字段，把对象转换成前端需要的字典
+            for field in table.field_definitions:
                 fields.append({
                     "field_name": field.field_name,
                     "data_type": field.data_type,
@@ -915,7 +911,6 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
         except Exception as e:
             traceback.print_exc()
             raise HTTPException(status_code=500, detail=f"Failed to delete {full_name}: {str(e)}")
-#批量删除 SchemaMemory 中保存的表结构记忆，并返回每张表的删除结果。它不会删除 PostgreSQL 中实际的业务表
     @app.post("/api/dataquery/v1/schema/tables/delete")
     async def delete_tables(
         request: Request,
@@ -939,10 +934,10 @@ def register_schema_routes(#给 FastAPI 应用注册表结构管理接口，供�
             raise HTTPException(status_code=400, detail="full_names must be a non-empty list")
 
         normalized: List[str] = [item.strip() for item in full_names if isinstance(item, str) and item.strip()]
-        if not normalized:#只保留字符串。丢弃空字符串和纯空格字符串。去掉表名前后的空格。
+        if not normalized:
             raise HTTPException(status_code=400, detail="full_names must contain at least one table name")
 
-        results = await service.delete_tables(normalized, context)#调用服务执行删除
+        results = await service.delete_tables(normalized, context)
         deleted = [name for name, ok in zip(normalized, results) if ok]
         failed = [name for name, ok in zip(normalized, results) if not ok]
 

@@ -70,7 +70,7 @@ class RunPythonFileTool(Tool[RunPythonFileArgs]):
 
         command_parts = [sys.executable, args.filename]#"/home/user/.venv/bin/python",  "analysis.py"
         command_parts.extend(args.arguments)
-        command = _quote_command(command_parts)#转成命令行 的格式
+        command = _quote_command(command_parts)
 
         try:
             result = await self.file_system.run_bash(

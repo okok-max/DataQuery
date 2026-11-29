@@ -79,15 +79,15 @@ class PrometheusObservabilityProvider(ObservabilityProvider):
 
         # Agent-level metrics
         self.agent_requests_total = Counter(
-            "agent_requests_total",#指标名称，监控系统通过它识别指标
-            "Total number of agent requests",#指标说明：“Agent 请求总数”
-            registry=self.registry,#将指标登记到当前监控注册表
+            "agent_requests_total",
+            "Total number of agent requests",
+            registry=self.registry,
         )
 
-        self.agent_request_duration_seconds = Histogram(#指标名称，监控系统通过它识别指标
-            "agent_request_duration_seconds",#指标名称，监控系统通过它识别指标
-            "Agent request duration in seconds",#指标说明
-            buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),#耗时统计的分桶上限分别统计耗时不超过这些秒数的请求数量。桶是累计的，不是互斥区间。
+        self.agent_request_duration_seconds = Histogram(
+            "agent_request_duration_seconds",
+            "Agent request duration in seconds",
+            buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0),
             registry=self.registry,
         )
 
@@ -181,7 +181,7 @@ class PrometheusObservabilityProvider(ObservabilityProvider):
                 # Convert ms to seconds if needed
                 duration = value / 1000.0 if unit == "ms" else value
                 self.agent_request_duration_seconds.observe(duration)
-                self.agent_requests_total.inc()#程序每处理一次请求，需要调用：+1
+                self.agent_requests_total.inc()
 
             elif name == "agent.error.count":
                 error_type = tags.get("error_type", "unknown")
@@ -230,7 +230,7 @@ class PrometheusObservabilityProvider(ObservabilityProvider):
         except Exception as e:
             logger.error(f"Error recording metric {name}: {e}")
 
-    async def create_span(#开始一段操作追踪，并增加对应的“当前活动操作数
+    async def create_span(
         self, name: str, attributes: Optional[Dict[str, Any]] = None
     ) -> Span:
         """

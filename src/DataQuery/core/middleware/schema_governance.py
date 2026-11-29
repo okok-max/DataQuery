@@ -13,14 +13,12 @@ if TYPE_CHECKING:
     from ..llm.models import LlmRequest, LlmResponse
 
 
-#在请求发送给 LLM 之前，根据治理状态修改请求，包括附加状态、准备目标提醒，以及隐藏已锁定的 Schema 检索工具。
 class SchemaGovernanceMiddleware(LlmMiddleware):
     """Enforce schema governance at request time and surface metadata."""
 
     def __init__(self, manager: SchemaGovernanceManager):
         self._manager = manager
-#把 Schema 检索快照 snapshot 转成一段给模型看的文字，提醒模型当前任务要做什么，以及查表已经进行到哪一步。
-    def _build_recap_block(self, snapshot: dict[str, object]) -> str:  #把“目标提醒”和“最新检索状态”拼接成一段文字
+    def _build_recap_block(self, snapshot: dict[str, object]) -> str:
         summary = snapshot.get("last_schema_summary") or {}
         governance = snapshot.get("schema_governance") or {}
         lines = [self._manager.policy.recap_message.strip()]
@@ -45,7 +43,7 @@ class SchemaGovernanceMiddleware(LlmMiddleware):
             )
         return "\n".join(line for line in lines if line is not None)
 
-    async def before_llm_request(self, request: "LlmRequest") -> "LlmRequest":  #携带最新状态，准备提醒，并缩小模型可选择的工具范围。
+    async def before_llm_request(self, request: "LlmRequest") -> "LlmRequest":
         if is_reference_request(request.metadata or {}):
             return request
         metadata = dict(request.metadata or {})
@@ -71,7 +69,6 @@ class SchemaGovernanceMiddleware(LlmMiddleware):
                 metadata["schema_runtime_recap"] = recap_block
 
         request.metadata = metadata
-#按锁定状态过滤工具。 如果 should_hide_schema_tool() 返回 True，就从 request.tools 里去掉 schema_retrieve，其余工具照常保留
         hide_schema_tool, _ = await self._manager.should_hide_schema_tool(
             conversation_id=conversation_id
         )

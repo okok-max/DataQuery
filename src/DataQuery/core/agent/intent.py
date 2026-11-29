@@ -43,7 +43,6 @@ class IntentAnalysis(BaseModel):
                     and self.confidence >= 0.8 and self.missing_information
                     and self.clarification_question.strip())
 
-#用来判断上一轮助手有没有留下一个等用户补充的任务
 def pending_task(history) -> Optional[str]:
     """Read the last assistant's pending task, surviving filesystem reloads."""
     for message in reversed(history):
@@ -56,7 +55,6 @@ def pending_task(history) -> Optional[str]:
         return task if isinstance(task, str) and task.strip() else None
     return None
 
-#这一轮是不是一个可以直接回答的解释请求。
 def is_reference_request(metadata: dict) -> bool:
     analysis = metadata.get('intent_analysis') or {}
     if not isinstance(analysis, dict):
@@ -66,7 +64,6 @@ def is_reference_request(metadata: dict) -> bool:
             and analysis.get('intent') in {'explain_metric', 'explain_sql'}
             and not analysis.get('missing_information'))
 
-#用户提到了两个要比较的查询，但一句话里没有说明这两个查询是什么。
 def _obvious_missing_operands(message: str) -> bool:
     """Only catch bare references to unspecified left/right queries."""
     if re.search(r'\b(explain|meaning|template|syntax|what does|what is|how does)\b|'
@@ -194,9 +191,8 @@ class IntentAnalyzer:
         self.llm_service = llm_service
         self.timeout = timeout
         self.mode = mode
-#能用规则确定该追问，就直接生成澄清结果；否则，如果没配置模型，就返回默认结果。
     async def analyze(self, *, message: str, history, user) -> IntentAnalysis:
-        pending = pending_task(history)#有没有正在等回复的任务”和“之前有没有用户提供过信息”
+        pending = pending_task(history)
         has_prior_user_context = any(item.role == 'user' and item.content.strip() for item in history)
         if not pending and not has_prior_user_context and _obvious_missing_operands(message):
             chinese = bool(re.search(r'[\u4e00-\u9fff]', message))
@@ -219,13 +215,13 @@ class IntentAnalyzer:
 
         from ..llm import LlmMessage, LlmRequest
         system, current = build_intent_prompt(message, history, pending)
-        request = LlmRequest(#组装意图识别请求。 _PROMPT 放进 system_prompt，规定模型要输出哪些字段
+        request = LlmRequest(
             user=user, tools=None, stream=False, temperature=0, max_tokens=1600,
             system_prompt=system['content'],
             messages=[LlmMessage(role=current['role'], content=current['content'])],
             metadata={'phase': 'intent_analysis'},
         )
-        try:#调用模型并校验结果。 asyncio.wait_for() 最多等待 self.timeout。拿到回复后，先去掉首尾空白。
+        try:
             response = await asyncio.wait_for(self.llm_service.send_request(request), self.timeout)
             text = (response.content or '').strip()
             if text.startswith('```'):
@@ -239,7 +235,6 @@ class IntentAnalyzer:
             logger.warning('Intent parsing unavailable (%s)', type(exc).__name__)
             return IntentAnalysis()
 
-#意图分析结果和后续要处理的完整问题放进 metadata
 def intent_metadata(analysis: IntentAnalysis, message: str, history) -> dict[str, Any]:
     pending = pending_task(history)
     effective_query = (
@@ -280,21 +275,3 @@ def build_intent_analyzer(llm_service) -> Optional[IntentAnalyzer]:
         max_retries=0,
     )
     return IntentAnalyzer(intent_service, mode=mode)
-"""
-识别请求。 用户说「查上季度各地区的销售额」。`IntentAnalyzer.analyze()` 把当前消息、最近对话和待补任务交给模型。
-模型把这句归为 query_data，提取出指标「销售额」、分组维度「地区」和时间条件「上季度」。在这个例子里，模型还返回缺失项「地区归属口径」，
-并建议追问「按订单所属销售区域，还是按客户所在地区？」
-
-发出澄清，保存原任务。 当意图类型符合要求、置信度至少为 0.8，并且有缺失项和具体追问时，Agent 返回这句追问，结束本轮，不进入工具循环。
-它把追问文字存为助手消息的正文，把待续接的原问题存进同一条消息的 metadata。随会话保存后，下一轮还能从历史里读出来。
-{
-    "message_type": "clarification",
-    "resolved_user_message": "查上季度各地区的销售额",
-    # 还会保存 intent_analysis 和 request_id
-}
-
-读取旧任务，判断是否续接。 用户回复「按订单所属销售区域」。`pending_task(history)` 找到最近一条助手消息，
-看到它是 clarification，就取出原问题。模型同时看到原任务和这句补充，判断 continues_pending=True。
-
-拼成完整问题，交给后续流程。 intent_metadata() 见到「存在待补任务」和「确认续接」两个条件都成立，
-就把原问题与补充拼成新的 resolved_user_message。如果已没有其他需要澄清的条件，后续业务知识检索就能用这个完整问题，再按需查 Schema、生成和执行 SQL。"""

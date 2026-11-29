@@ -1,5 +1,3 @@
--- 当前部门在职员工的最近时薪平均值，以及参与平均的人数
--- 薪酬只输出部门聚合，不导出个人工资值；人数表示有薪酬记录的参与人员。
 WITH latest_pay AS (
     SELECT DISTINCT ON (businessentityid) businessentityid, rate
     FROM humanresources.employeepayhistory

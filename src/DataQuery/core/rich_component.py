@@ -69,13 +69,13 @@ class ComponentLifecycle(str, Enum):
     REMOVE = "remove"
 
 
-class RichComponent(BaseModel):#它规定组件如何标识、更新、隐藏，以及怎样转换成前端需要的数据格式。
+class RichComponent(BaseModel):
     """Base class for all rich UI components."""
 
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     type: ComponentType
-    lifecycle: ComponentLifecycle = ComponentLifecycle.CREATE#本次操作类型，默认是创建
-    data: Dict[str, Any] = Field(default_factory=dict)#组件数据字典
+    lifecycle: ComponentLifecycle = ComponentLifecycle.CREATE
+    data: Dict[str, Any] = Field(default_factory=dict)
     children: List[str] = Field(default_factory=list)  # Child component IDs
     timestamp: str = Field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
     visible: bool = True
@@ -84,10 +84,10 @@ class RichComponent(BaseModel):#它规定组件如何标识、更新、隐藏，
     def update(self: T, **kwargs: Any) -> T:
         """Create an updated copy of this component."""
         updated_data = self.model_dump()
-        updated_data.update(kwargs)#先把当前组件转换成字典，再用传入字段覆盖它：
-        updated_data["lifecycle"] = ComponentLifecycle.UPDATE#随后强制标记为更新，并刷新时间：
+        updated_data.update(kwargs)
+        updated_data["lifecycle"] = ComponentLifecycle.UPDATE
         updated_data["timestamp"] = datetime.now(timezone.utc).isoformat()
-        return self.__class__(**updated_data)#使用当前对象的实际类重新创建组件。比如原来是状态卡片，返回的仍是状态卡片，而不是普通基类对象。
+        return self.__class__(**updated_data)
 
     def hide(self: T) -> T:
         """Create a hidden copy of this component."""
@@ -97,7 +97,7 @@ class RichComponent(BaseModel):#它规定组件如何标识、更新、隐藏，
         """Create a visible copy of this component."""
         return self.update(visible=True)
 
-    def serialize_for_frontend(self) -> Dict[str, Any]:#要专门序列化给前端
+    def serialize_for_frontend(self) -> Dict[str, Any]:
         """Normalize component payload for the frontend renderer.
 
         The frontend expects component-specific fields to live under the
@@ -108,7 +108,7 @@ class RichComponent(BaseModel):#它规定组件如何标识、更新、隐藏，
         """
 
         # Base fields that should remain at the top level of the payload.
-        shared_fields = {#首先列出需要保留在顶层的字段：
+        shared_fields = {
             "id",
             "type",
             "lifecycle",

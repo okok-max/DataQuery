@@ -67,8 +67,8 @@ class PgVectorKnowledgeStore:
         from psycopg2 import sql
         conn = self._connect()
         try:
-            with conn, conn.cursor() as cur:  #准备知识库需要的数据库扩展和数据表，并检查已有数据是否与当前向量配置兼容。
-                cur.execute('CREATE EXTENSION IF NOT EXISTS vector')  #在当前连接的数据库中启用 pgvector：
+            with conn, conn.cursor() as cur:
+                cur.execute('CREATE EXTENSION IF NOT EXISTS vector')
                 cur.execute(sql.SQL('''CREATE TABLE IF NOT EXISTS {} (
                     namespace text NOT NULL, chunk_id text NOT NULL, document_id text NOT NULL,
                     title text NOT NULL, content text NOT NULL, content_hash text NOT NULL,
@@ -105,13 +105,13 @@ class PgVectorKnowledgeStore:
         finally:
             conn.close()
 
-    def _existing_hashes(self):  #读取数据库中已有知识片段的编号和内容哈希，返回一个字典，供后续判断哪些片段需要更新。
+    def _existing_hashes(self):
         from psycopg2 import sql
         conn = self._connect(readonly=True)
         try:
             with conn, conn.cursor() as cur:
                 cur.execute(sql.SQL('SELECT chunk_id,content_hash FROM {} WHERE namespace=%s AND active AND embedding_fingerprint=%s').format(self._table()), (self.config.namespace,self.config.fingerprint))
-                return dict(cur.fetchall())  #将查询结果转换为字典
+                return dict(cur.fetchall())
         finally:
             conn.close()
 
@@ -120,7 +120,6 @@ class PgVectorKnowledgeStore:
             raise ValueError('Invalid vector supplied to business index')
         return '[' + ','.join(str(float(v)) for v in values) + ']'
 
-    #将新增或变化的知识片段及其向量写入数据库，并停用源资料中已经移除的片段
     def _save(self, changed, vectors, all_ids):
         from psycopg2 import sql
         from psycopg2.extras import Json
@@ -150,7 +149,6 @@ class PgVectorKnowledgeStore:
         finally:
             conn.close()
 
-    #是知识库入库的总调度方法：检查片段、找出变化、分批向量化，最后统一保存到 pgvector。
     async def index(self, chunks: list[KnowledgeChunk], batch_size=8):
         if not 1 <= batch_size <= 32:
             raise ValueError('Embedding batch size must be between 1 and 32')
@@ -159,41 +157,37 @@ class PgVectorKnowledgeStore:
         for chunk in chunks:
             if not chunk.metadata.get('allowed_groups'):
                 raise ValueError('Business index requires explicit document access groups')
-        await asyncio.to_thread(self._initialize)  #在线程中初始化数据库存储
-        existing = await asyncio.to_thread(self._existing_hashes)  #读取已有片段的哈希
-        #这个字典用于判断新片段是否需要重新处理
+        await asyncio.to_thread(self._initialize)
+        existing = await asyncio.to_thread(self._existing_hashes)
         changed = [chunk for chunk in chunks if existing.get(chunk.id) != chunk.content_hash]
         vectors = []
-        for start in range(0, len(changed), batch_size):  #分批处理变化片段
+        for start in range(0, len(changed), batch_size):
             batch = changed[start:start+batch_size]
             result = await self.embedder.embed([chunk.content for chunk in batch])
             if len(result) != len(batch):
                 raise ValueError('Embedding batch count mismatch')
-            vectors.extend(result)  #将这批向量逐个加入总列表。
+            vectors.extend(result)
         # No index contents are replaced unless every embedding batch succeeds.
-        #全部向量生成成功后，统一保存
         deactivated = await asyncio.to_thread(self._save, changed, vectors, [c.id for c in chunks])
         return {'namespace':self.config.namespace,'table':self.config.table,'chunks':len(chunks),
                 'embedded':len(changed),'unchanged':len(chunks)-len(changed),'deactivated':deactivated,
                 'model':self.config.model,'dimensions':self.config.dimensions}
 
-    #这三个方法组成了知识库的检索流程：先检查用户是否有可访问的知识，再将问题向量化，最后检索相似片段并筛选结果。
     def _has_access(self, groups):
         from psycopg2 import sql
         conn = self._connect(readonly=True)
         try:
-            with conn, conn.cursor() as cur:  #&& 是 PostgreSQL 的数组重叠运算符，判断两个数组是否至少有一个相同元素。
+            with conn, conn.cursor() as cur:
                 cur.execute(sql.SQL('SELECT EXISTS(SELECT 1 FROM {} WHERE namespace=%s AND embedding_fingerprint=%s AND active AND allowed_groups && %s::text[])').format(self._table()), (self.config.namespace,self.config.fingerprint,groups))
                 return cur.fetchone()[0]
         finally:
             conn.close()
 
-    #在有权限的知识中进行向量检索
     def _search(self, vector, groups, limit):
         from psycopg2 import sql
         conn = self._connect(readonly=True)
         try:
-            with conn, conn.cursor() as cur:  #是 pgvector 的余弦距离运算符，用于比较：数据库中知识片段的向量 ↔ 用户问题的向量
+            with conn, conn.cursor() as cur:
                 cur.execute(sql.SQL('''SELECT chunk_id,document_id,title,content,metadata,
                     1-(embedding <=> %s::vector) AS similarity FROM {}
                     WHERE namespace=%s AND embedding_fingerprint=%s AND active AND allowed_groups && %s::text[]
@@ -228,7 +222,6 @@ class PgVectorKnowledgeStore:
         finally:
             conn.close()
 
-    #这部分实现的是带用户组权限过滤的向量检索
     async def search(self, query: str, groups: list[str]) -> list[KnowledgeHit]:
         groups = sorted({g.strip() for g in groups if isinstance(g,str) and g.strip()})
         if not query.strip() or not groups:

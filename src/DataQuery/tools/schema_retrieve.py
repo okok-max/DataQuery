@@ -5,10 +5,6 @@ This tool allows the LLM to retrieve relevant table schemas based on
 natural language queries, supporting multiple search modes (hybrid, vector,
 graph, expand) determined by LLM agentic decision-making.
 """
-"""
-比如「查上季度各地区的销售额」，模型可以用它查找订单金额、下单日期、订单所属地区，
-拿到 sales.salesorderheader 和 sales.salesterritory 等候选表。模型根据这些表和字段写出 SQL，
-再交给另一个工具 run_sql 查询实际销售额。"""
 import logging
 from typing import List, Optional, Type, Dict, Any
 
@@ -167,8 +163,6 @@ class SchemaRetrieveToolArgs(BaseModel):
         description="Seed table names for expand mode (system-injected when applicable)"
     )
 
-#模型想知道「查销售额该用哪些表和字段」时，会通过 Function Calling 调用它。这
-# 个文件负责接收搜索条件、调用 SchemaMemory 查找候选表，再把结果分别整理给模型和前端。
 class SchemaRetrieveTool(Tool[SchemaRetrieveToolArgs]):
     """Tool for retrieving relevant table schemas from SchemaMemory.
 
@@ -263,7 +257,7 @@ Search for table schemas based on business semantics. Supports multiple search m
                         )
                     else:
                         parsed = _normalize_table_ref(str(ref))
-                    if parsed:                            #合并
+                    if parsed:
                         seed_table_refs.append(parsed)#args.seed_tables  context_seed_tables context_seed_table_refs-》context_seed_table_refs
 
         
@@ -271,7 +265,7 @@ Search for table schemas based on business semantics. Supports multiple search m
             # Deduplicate while preserving order.
             deduped_refs: List[Dict[str, Any]] = []
             seen_seed_tables = set()
-            for ref in seed_table_refs:#去重
+            for ref in seed_table_refs:
                 key = ref["full_name"]
                 if key in seen_seed_tables:
                     continue

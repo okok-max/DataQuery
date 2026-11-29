@@ -157,7 +157,7 @@ class PostgresSchemaExtractor(SchemaExtractor):
             return []
 
         conn = self._get_connection()
-        cursor = conn.cursor(cursor_factory=self.extras.RealDictCursor)#创建字典形式的游标，让查询结果可以通过列名访问。
+        cursor = conn.cursor(cursor_factory=self.extras.RealDictCursor)
         
         try:
             schema_name = schema_name.strip().lower()
@@ -224,7 +224,7 @@ class PostgresSchemaExtractor(SchemaExtractor):
             params = []
 
             if self._allowed_schemas:
-                query += " AND lower(t.table_schema) = ANY(%s)"#根据允许的模式列表过滤表
+                query += " AND lower(t.table_schema) = ANY(%s)"
                 params.append(self._allowed_schemas)
             
             if schema_filter:
@@ -278,7 +278,6 @@ class PostgresSchemaExtractor(SchemaExtractor):
                     columns_by_table[key] = []
                 columns_by_table[key].append(dict(row))
             
-            # Step 3: Get primary keys  information_schema 视图：数据库系统自动维护，反映数据库当前结构，通常是只读的，查询结果随数据库对象变化而变化。
             cursor.execute("""
                 SELECT 
                     kcu.table_schema,
@@ -303,9 +302,6 @@ class PostgresSchemaExtractor(SchemaExtractor):
                 pk_columns[key].add(row['column_name'])
             
             # Step 4: Get foreign keys
-            #tc外键约束存在
-            #kcu子表的列
-            #ccu父表的列
             cursor.execute("""
                 SELECT
                     tc.table_schema,

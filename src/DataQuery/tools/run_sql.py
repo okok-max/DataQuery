@@ -58,8 +58,8 @@ class RunSqlTool(Tool[RunSqlToolArgs]):
     def get_args_schema(self) -> Type[RunSqlToolArgs]:
         return RunSqlToolArgs
 
-    async def execute(self, context: ToolContext, args: RunSqlToolArgs) -> ToolResult:#调用 SqlRunner 执行 SQL  把数据库结果转换成 Agent / LLM 能理解的信息
-        """Execute a SQL query using the injected SqlRunner."""                      #把数据库结果转换成 UI 和下游 Tool 能使用的数据
+    async def execute(self, context: ToolContext, args: RunSqlToolArgs) -> ToolResult:
+        """Execute a SQL query using the injected SqlRunner."""
         try:
             # Use the injected SqlRunner to execute the query
             query_started = perf_counter()
@@ -71,19 +71,18 @@ class RunSqlTool(Tool[RunSqlToolArgs]):
             if not is_rows_affected_result:
                 # Handle read-style queries that return rows, including CTEs
                 # that begin with WITH but still produce a result set.
-                results_data = df.to_dict("records")#数据转为字典
-                columns = df.columns.tolist()#有哪些列
-                row_count = len(df)#行数
+                results_data = df.to_dict("records")
+                columns = df.columns.tolist()
+                row_count = len(df)
 
                 # Write DataFrame to CSV file for downstream tools
                 file_id = str(uuid.uuid4())[:8]
                 filename = f"query_results_{file_id}.csv"
-                csv_content = df.to_csv(index=False)#把 DataFrame 转成 CSV 格式的字符串。取消索引
+                csv_content = df.to_csv(index=False)
                 await self.file_system.write_file(
                     filename, csv_content, context, overwrite=True
                 )
 
-                # Create result text for LLM with truncated results  给 LLM 准备查询结果
                 results_preview = csv_content
                 if len(results_preview) > 1000:
                     results_preview = (
@@ -94,7 +93,7 @@ class RunSqlTool(Tool[RunSqlToolArgs]):
                 result = f"{results_preview}\n\nResults saved to file: {filename}\n\n**IMPORTANT: FOR VISUALIZE_DATA USE FILENAME: {filename}**"
 
                 # Create DataFrame component for UI
-                dataframe_component = DataFrameComponent.from_records(#给前端用户展示的表格组件
+                dataframe_component = DataFrameComponent.from_records(
                     records=cast(List[Dict[str, Any]], results_data),
                     title="查询结果",
                     columns=columns,

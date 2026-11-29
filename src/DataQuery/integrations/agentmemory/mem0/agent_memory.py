@@ -150,7 +150,7 @@ class Mem0AgentMemory(AgentMemory):
         self._default_similarity_threshold = default_similarity_threshold
         self._default_limit = default_limit
     
-    @property#可以属性访问
+    @property
     def is_degraded(self) -> bool:
         """Whether the backend has fallen back to no-op mode."""
         return self._memory_unavailable
@@ -217,7 +217,6 @@ class Mem0AgentMemory(AgentMemory):
             "user_id": user_id or self._default_user_id,
             "agent_id": agent_id,
         }
-#读取一个开关，决定工具用法记忆是否只在当前会话里读写。
     def _is_tool_memory_session_isolated(self, context: ToolContext) -> bool:
         """Whether tool memories should be scoped to the current conversation."""
         return bool(context.metadata.get("tool_memory_session_isolated", False))
@@ -332,12 +331,11 @@ class Mem0AgentMemory(AgentMemory):
     ) -> Dict[str, Any]:
         """Apply conversation scope only when tool memory isolation is enabled."""
         scoped_params = dict(params)
-        #只有开启了会话隔离，并且有 conversation_id 时，才把会话 ID 写入副本的 run_id
         if self._is_tool_memory_session_isolated(context) and context.conversation_id:
             scoped_params["run_id"] = context.conversation_id
         return scoped_params
 
-    def _build_memory_filters(#指定要找哪类记忆
+    def _build_memory_filters(
         self,
         memory_type: MemoryType,
         tool_name_filter: Optional[str] = None,

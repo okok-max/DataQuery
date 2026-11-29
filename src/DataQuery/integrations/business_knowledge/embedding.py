@@ -2,7 +2,6 @@
 import math
 from .config import BusinessKnowledgeConfig
 
-#调用 BGE-M3 的向量接口，把多段文本转换为向量，并检查返回的向量是否有效。
 class BgeEmbedder:
     def __init__(self, config: BusinessKnowledgeConfig):
         self.config = config

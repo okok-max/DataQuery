@@ -13,9 +13,9 @@ from DataQuery.core.tool import ToolContext
 class PostgresRunner(SqlRunner):
     """PostgreSQL implementation of the SqlRunner interface."""
 
-    def __init__(#数据库连接
+    def __init__(
         self,
-        connection_string: Optional[str] = None,#允许你直接传完整 PostgreSQL 连接字符串
+        connection_string: Optional[str] = None,
         host: Optional[str] = None,
         port: Optional[int] = 5432,
         database: Optional[str] = None,
@@ -38,7 +38,7 @@ class PostgresRunner(SqlRunner):
             **kwargs: Additional psycopg2 connection parameters (sslmode, connect_timeout, etc.)
         """
         try:
-            import psycopg2#它是 Python 操作 PostgreSQL 的数据库驱动
+            import psycopg2
             import psycopg2.extras
 
             self.psycopg2 = psycopg2

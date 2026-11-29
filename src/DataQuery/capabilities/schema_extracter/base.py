@@ -125,9 +125,9 @@ class SchemaSyncEngine:
         request_delay: float = 1.0,
         save_retry_attempts: int = 3,
         save_retry_delay: float = 1.0,
-        max_consecutive_failures: int = 5,#连续出现非暂时性失败，达到阈值后终止
-        max_consecutive_same_errors: int = 3,#连续重复出现相同的非暂时性错误，达到阈值后终止
-        max_consecutive_transient_failures: int = 8,#连续出现暂时性失败，达到阈值后终止
+        max_consecutive_failures: int = 5,
+        max_consecutive_same_errors: int = 3,
+        max_consecutive_transient_failures: int = 8,
         resume_existing_tables: bool = False,
         stop_on_first_error: bool = False,
     ):
@@ -485,7 +485,7 @@ class SchemaSyncEngine:
 
     def _error_text(self, error: Exception) -> str:
         """Build a stable error text from an exception chain."""
-        parts = [error.__class__.__name__]#异常所属的类的名称
+        parts = [error.__class__.__name__]
         code = getattr(error, "code", None)
         if code:
             parts.append(str(code))
@@ -501,7 +501,7 @@ class SchemaSyncEngine:
                 parts.append(cause.__class__.__name__)
                 parts.append(cause_message)
 
-        return " | ".join(parts)#StorageError | DB_UNAVAILABLE | 保存失败 | TimeoutError | 连接超时
+        return " | ".join(parts)
 
     def _build_error_signature(self, error: Exception) -> str:
         """Normalize errors so repeated systemic failures can be detected."""
@@ -524,17 +524,17 @@ class SchemaSyncEngine:
         text = self._error_text(error).lower()
 
         fatal_tokens = (
-            "syntax",#语法错误
+            "syntax",
             "invalid input",
             "permission denied",
             "unauthorized",
             "forbidden",
             "authentication failed",
-            "not configured",#无配置
+            "not configured",
             "unsupported",
         )
         if any(token in text for token in fatal_tokens):
-            return "fatal"#这种错误通常需要修改输入、权限或配置，单纯等待后重试往往无法解决。
+            return "fatal"
 
         return "transient" if self._is_transient_error(error) else "recoverable"
 

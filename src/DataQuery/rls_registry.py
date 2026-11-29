@@ -36,7 +36,6 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
-#带行级访问控制和 SQL 检查能力的工具注册表
 class RLSToolRegistry(ToolRegistry):
     """ToolRegistry with RLS and SQL injection protection.
     
@@ -47,8 +46,8 @@ class RLSToolRegistry(ToolRegistry):
     def __init__(
         self,
         config_path: str = "rls_config.yaml",
-        audit_logger=None,  #它是审计记录器对象，负责把执行记录写到指定位置，例如 PostgreSQL。
-        audit_config=None,  #它是审计行为的配置，用来控制记录方式。支持哪些选项，需要看项目中的审计配置类型
+        audit_logger=None,
+        audit_config=None,
     ):
         """Initialize RLS Registry.
         
@@ -61,13 +60,6 @@ class RLSToolRegistry(ToolRegistry):
         self._load_config(config_path)
         self._sql_governance_policy = SqlGovernancePolicy.from_env()
     
-    #     指定路径
-    #    ↓ 不存在
-    # DataQuery 包资源
-    #    ↓ 没找到
-    # 当前 Python 文件所在目录
-    #    ↓ 没找到
-    # 默认配置
     def _load_config(self, config_path: str) -> None:
         """Load RLS configuration from YAML file."""
         path = Path(config_path)
@@ -95,7 +87,7 @@ class RLSToolRegistry(ToolRegistry):
         """Return default RLS configuration."""
         return {
             "territory_rls": {"enabled": False, "group_territory_mapping": {}, "protected_tables": []},
-            "sql_injection": {"enabled": True, "forbidden_patterns": []},  #本来应该当作普通数据的输入，被数据库当成 SQL 指令的一部分执行了。
+            "sql_injection": {"enabled": True, "forbidden_patterns": []},
             "sql_semantics": {
                 "enabled": True,
                 "check_row_grain": True,
@@ -116,7 +108,6 @@ class RLSToolRegistry(ToolRegistry):
     # SQL Injection Prevention
     # ========================================================================
     
-    #用配置中的正则表达式检查 SQL，匹配到禁止模式时返回拒绝原因，没有匹配则返回 None
     def _detect_sql_injection(self, sql: str) -> Optional[str]:
         """Check for SQL injection patterns.
         
@@ -126,10 +117,10 @@ class RLSToolRegistry(ToolRegistry):
         Returns:
             Rejection reason string if injection detected, None otherwise
         """
-        if not self.config.get("sql_injection", {}).get("enabled", True):  #是否启用 SQL 注入检测
+        if not self.config.get("sql_injection", {}).get("enabled", True):
             return None
 
-        allowed_metadata = self.config.get("sql_injection", {}).get(  #读取配置中“允许的数据库元数据查询模式”
+        allowed_metadata = self.config.get("sql_injection", {}).get(
             "allowed_metadata_patterns",
             [],
         )
@@ -139,25 +130,18 @@ class RLSToolRegistry(ToolRegistry):
             case_sensitive = item.get("case_sensitive", True) if isinstance(item, dict) else False
             flags = 0 if case_sensitive else re.IGNORECASE
             if re.search(pattern, sql, flags):
-                is_metadata_introspection = True  #判断 SQL 是否命中允许的元数据查询规则
+                is_metadata_introspection = True
                 break
         
         forbidden = self.config.get("sql_injection", {}).get("forbidden_patterns", [])
         system_catalog_pattern = "(pg_|pg_catalog|information_schema|sys\\.)"
         
-        #如果 SQL 命中了允许的元数据模式，就跳过这一条系统目录禁止规则，其他禁止规则仍继续检查。
-        #逐条检查禁止规则，一旦 SQL 命中某条规则，就记录日志并返回拒绝原因。
-        #         同时满足以下条件时：
-        # - SQL 命中了允许的元数据查询模式。
-        # - 当前禁止规则恰好是系统目录模式。
-        # 就跳过当前规则，继续检查下一条。
         for item in forbidden:
             pattern = item.get("pattern", "") if isinstance(item, dict) else item
             case_sensitive = item.get("case_sensitive", True) if isinstance(item, dict) else False
             if is_metadata_introspection and pattern == system_catalog_pattern:
                 continue
             
-            #按照大小写选项，在 SQL 中搜索匹配内容。
             flags = 0 if case_sensitive else re.IGNORECASE
             if re.search(pattern, sql, flags):
                 reason = item.get("description", "SQL injection pattern detected") if isinstance(item, dict) else "SQL injection detected"
@@ -170,7 +154,6 @@ class RLSToolRegistry(ToolRegistry):
     # Query Complexity Validation
     # ========================================================================
     
-    #这个方法检查 SQL 的长度和结构数量长度 → 子查询 → CTE → JOIN。命中一项就立即返回。
     def _validate_query_complexity(self, sql: str) -> Optional[str]:
         """Validate query doesn't exceed complexity limits.
         
@@ -214,7 +197,6 @@ class RLSToolRegistry(ToolRegistry):
     # Territory-Based RLS
     # ========================================================================
     
-    #根据用户所属的组，计算他可以访问哪些地区 ID。
     def _get_user_territories(self, user: User) -> List[int]:
         """Get list of territory IDs user can access.
         
@@ -233,10 +215,6 @@ class RLSToolRegistry(ToolRegistry):
         
         return list(allowed_territories)
     
-    #判断当前 SQL 是否需要应用地区行级过滤
-    # RLS 已开启
-    # 且 SQL 以 SELECT 开头
-    # 且 SQL 包含受保护表名
     def _should_apply_rls(self, sql: str) -> bool:
         """Check if RLS should be applied to this query.
         
@@ -280,7 +258,6 @@ class RLSToolRegistry(ToolRegistry):
         
         return tables
     
-    #按用户允许的地区改写 SQL
     def _apply_territory_rls(self, sql: str, user: User) -> str:
         """Apply territory-based RLS to SQL query.
         
@@ -294,7 +271,7 @@ class RLSToolRegistry(ToolRegistry):
         Returns:
             Modified SQL with RLS WHERE clauses injected
         """
-        territories = self._get_user_territories(user)  #如果用户没有任何地区访问权限，就让查询返回零条记录
+        territories = self._get_user_territories(user)
         
         if not territories:
             # User has no territory access - return query that returns nothing
@@ -308,12 +285,11 @@ class RLSToolRegistry(ToolRegistry):
             )
         
         protected = self.config.get("territory_rls", {}).get("protected_tables", [])
-        table_territory_map = {t.get("table", "").lower(): t for t in protected}  #读取受保护表的配置，并整理成“表名 → 配置”的字典，方便后面处理
+        table_territory_map = {t.get("table", "").lower(): t for t in protected}
         
         modified_sql = sql
         
         # Process each protected table
-        # Process each protected table这些字段分别表示直接地区列，以及通过其他表关联地区时所需的信息。
         for table_name, table_config in table_territory_map.items():
             territory_col = table_config.get("territory_column", "")
             join_table = table_config.get("join_table", "")
@@ -321,21 +297,17 @@ class RLSToolRegistry(ToolRegistry):
             via_col = table_config.get("via_territory_column", "")
             
             # Check if this table is referenced in the query
-            # Check if this table is referenced in the querySQL 文本中没有该表名，就跳过。
             if table_name.lower() not in modified_sql.lower():
                 continue
             
-            if territory_col:  #表有地区字段，才进入处理
+            if territory_col:
                 # Direct territory column - inject WHERE clause
-                #将地区列表拼成字符串
                 territory_list = ",".join(str(t) for t in territories)
                 
                 # Check if WHERE clause already exists
-                # Check if WHERE clause already exists检查 SQL 中是否有 WHERESQL 是否已有筛选条件，以及表是否使用了别名。 目的是正确添加地区限制。
-                if re.search(r"\bWHERE\b", modified_sql, re.IGNORECASE):  #已有 WHERE 时，应该用 AND 连接新条件，而不是再添加一个 WHERE
+                if re.search(r"\bWHERE\b", modified_sql, re.IGNORECASE):
                     # Append to existing WHERE
-                    # Append to existing WHERE构造表名与别名的匹配模式
-                    pattern = rf"({re.escape(table_name)}\s+)(AS\s+\w+\s+)?"  #假设查询使用别名：追加地区条件时，也应使用别名
+                    pattern = rf"({re.escape(table_name)}\s+)(AS\s+\w+\s+)?"
                     if re.search(pattern, modified_sql, re.IGNORECASE):
                         # Table has alias with WHERE - use comma approach
                         pass
@@ -345,13 +317,13 @@ class RLSToolRegistry(ToolRegistry):
                     
                     # For now, if WHERE exists and table is referenced directly,
                     # we add: AND (table.TerritoryID IN (...) OR table.TerritoryID IS NULL)
-                    if f"{table_name}." in modified_sql.upper():  #如果 SQL 中有“表名.”，说明 SQL 中直接引用了该表的字段，就用表名加字段名的方式构造条件。
+                    if f"{table_name}." in modified_sql.upper():
                         alias_match = re.search(
-                            rf"{re.escape(table_name)}\s+(AS\s+)?(\w+)",  #正则查找疑似别名
+                            rf"{re.escape(table_name)}\s+(AS\s+)?(\w+)",
                             modified_sql,
                             re.IGNORECASE
                         )
-                        if alias_match:  #构造地区过滤条件——匹配到别名就用别名，没有匹配就用表名。
+                        if alias_match:
                             alias = alias_match.group(2)
                             new_condition = f"({alias}.{territory_col} IN ({territory_list}) OR {alias}.{territory_col} IS NULL)"
                         else:
@@ -360,11 +332,11 @@ class RLSToolRegistry(ToolRegistry):
                         # Append after WHERE
                         modified_sql = re.sub(
                             r"(WHERE\s+)(.*)$",
-                            lambda m: f"{m.group(1)}{m.group(2)} AND {new_condition}",  #它追加的是 SQL 尾部，不一定是 WHERE 条件末尾
+                            lambda m: f"{m.group(1)}{m.group(2)} AND {new_condition}",
                             modified_sql,
                             flags=re.IGNORECASE | re.DOTALL
                         )
-                else:  #当 SQL 没有 WHERE 时，找到受保护表的 FROM 位置，插入地区过滤条件
+                else:
                     # No WHERE - add after FROM clause
                     # Find the FROM clause for this table
                     from_pattern = rf"FROM\s+{re.escape(table_name)}(?:\s+AS\s+\w+)?(?:\s*,\s*|\s+(?:LEFT|RIGHT|INNER|OUTER|CROSS)?\s*JOIN|WHERE|GROUP|ORDER|LIMIT)"
@@ -383,7 +355,7 @@ class RLSToolRegistry(ToolRegistry):
     # Main transform_args implementation
     # ========================================================================
     
-    async def transform_args(  #这个方法是工具执行前的参数处理入口：检查工具参数，必要时修改参数或拒绝执行。
+    async def transform_args(
         self,
         tool: Tool[T],
         args: T,
@@ -417,7 +389,7 @@ class RLSToolRegistry(ToolRegistry):
             return args
         
         # Ensure args is RunSqlToolArgs
-        # Ensure args is RunSqlToolArgs#确认参数是 SQL 工具参数，再取出 SQL，并保留原始文本。
+        # Ensure args is RunSqlToolArgs
         if not isinstance(args, RunSqlToolArgs):
             return args
         
@@ -429,7 +401,7 @@ class RLSToolRegistry(ToolRegistry):
         original_sql = sql
 
         # 1. SQL Injection Detection
-        # 1. SQL Injection Detection#先检查 SQL 是否命中禁止模式；命中就拒绝本次工具调用
+        # 1. SQL Injection Detection
         injection_reason = self._detect_sql_injection(sql)
         if injection_reason:
             if self.config.get("audit", {}).get("log_rejected_queries", True):
@@ -442,7 +414,7 @@ class RLSToolRegistry(ToolRegistry):
             return ToolRejection(reason=f"Query rejected: {complexity_reason}")
 
         # 3. SQL Semantics Validation
-        semantics_reason = sql_semantics_rejection_reason(  #检查模型提交的 SQL 是否明显偏离用户要求；发现问题就拒绝执行。
+        semantics_reason = sql_semantics_rejection_reason(
             original_sql,
             user_message=context.raw_user_message,
             context_metadata=context.metadata,
@@ -457,8 +429,8 @@ class RLSToolRegistry(ToolRegistry):
             return ToolRejection(reason=f"SQL rejected: {semantics_reason}")
 
         # 4. Territory-Based RLS
-        if self._should_apply_rls(sql):  #需要地区过滤时，改写 SQL，再把结果写回工具参数，供后续执行。
-            sql = self._apply_territory_rls(sql, user)  #将用户允许的地区作为过滤条件加入查询，返回值保存到 sql。
+        if self._should_apply_rls(sql):
+            sql = self._apply_territory_rls(sql, user)
             
             # Log transformation if enabled
             if (
@@ -473,7 +445,7 @@ class RLSToolRegistry(ToolRegistry):
             # Update args with transformed SQL
             args.sql = sql
 
-        governance_reason = sql_governance_rejection_reason(  #按 SQL 治理策略检查当前 SQL，不符合规则就拒绝执行。
+        governance_reason = sql_governance_rejection_reason(
             sql,
             context_metadata=context.metadata,
             policy=self._sql_governance_policy,
@@ -486,7 +458,7 @@ class RLSToolRegistry(ToolRegistry):
                 )
             return ToolRejection(reason=f"SQL rejected: {governance_reason}")
 
-        freeze_reason = sql_skeleton_freeze_rejection_reason(  #检查当前 SQL 是否违反已经冻结的查询结构，违反就拒绝执行。
+        freeze_reason = sql_skeleton_freeze_rejection_reason(
             sql,
             context_metadata=context.metadata,
             dialect=str(context.metadata.get("dialect") or "").strip() or None,

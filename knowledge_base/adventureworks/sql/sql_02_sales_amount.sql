@@ -1,5 +1,3 @@
--- 2024 年已发货订单的商品金额、税费、运费和应收总额分别是多少？
--- 商品金额和应收总额分别输出，不将两者混称为同一指标。
 SELECT COUNT(*) AS shipped_order_count,
        SUM(subtotal) AS product_sales_amount,
        SUM(taxamt) AS tax_amount,

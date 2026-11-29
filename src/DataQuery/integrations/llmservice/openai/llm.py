@@ -87,7 +87,7 @@ class OpenAILlmService(LlmService):
         if base_url:
             client_kwargs["base_url"] = base_url
 
-        self._client = OpenAI(**client_kwargs)#将字典转为关键字参数
+        self._client = OpenAI(**client_kwargs)
 
     async def send_request(self, request: LlmRequest) -> LlmResponse:
         """Send a non-streaming request to OpenAI and return the response."""
