@@ -21,7 +21,7 @@ DataQuery 是一个面向业务数据库的自然语言查询（Text-to-SQL）�
 | **模块** | **当前支持** |
 | ------ | -------- |
 | 自然语言查数 | Agent 根据问题生成并执行 SQL，可结合工具返回的错误和结果修正查询。 |
-| 意图解析与澄清 | 识别查数和解释类请求，在缺少关键业务条件时追问，收到补充后继续原任务。 |
+| 意图解析与澄清 | 识别查数和解释类请求，在缺少关键业务条件时追问，收到补充后继续原任务。可接入[独立意图小模型](#可选的独立意图小模型)。 |
 | Schema 检索 | 检索表、字段和外键关系，支持混合、向量、图和关系扩展四种模式。 |
 | Schema 管理 | 支持初始化表结构、查看表和字段、检查描述完整度，以及用 AI 补充业务描述。 |
 | 业务知识 RAG | 混合检索指标口径、字段释义和 SQL 示例，将带来源和版本的片段提供给 Agent。 |
@@ -276,13 +276,35 @@ npm.cmd --prefix .\frontends\webcomponent run build
 | `MEM0_*`、`MEM0_PGVECTOR_*`、`OPENAI_API_KEY` | 配置 Agent Memory 的模型、嵌入和向量存储。模板默认使用 OpenAI 模型与嵌入。 |
 | `EMBEDDING_*`、`LLM_*`、`PGVECTOR_*` | 配置 Schema Memory 的向量层。使用自定义嵌入服务时，填写服务地址、密钥和实际向量维度。 |
 | `BUSINESS_KNOWLEDGE_*` | 配置业务知识 RAG 开关、检索参数和索引。可用 `BUSINESS_KNOWLEDGE_EMBEDDING_*` 单独配置其嵌入服务。 |
-| `INTENT_ANALYSIS_ENABLED`、`INTENT_ANALYSIS_MODE`、`INTENT_LLM_*` | 意图解析默认启用，支持 `always` 和 `on_demand`。接入独立意图模型时同时填写 `INTENT_LLM_MODEL` 和 `INTENT_LLM_BASE_URL`。 |
+| `INTENT_ANALYSIS_ENABLED`、`INTENT_ANALYSIS_MODE`、`INTENT_LLM_*` | 控制意图解析的启用状态、调用模式和可选的独立模型连接。 |
 | `DATAQUERY_CONTEXT_WINDOW_TOKENS`、`DATAQUERY_RESERVED_OUTPUT_TOKENS`、`DATAQUERY_CONTEXT_BUDGET_TRIGGER_RATIO` | 配置模型上下文窗口、预留输出量和压缩触发比例。默认比例为 `0.9`。 |
 | `MAX_TOOL_ITERATIONS`、`SCHEMA_GOVERNANCE_*`、`SQL_GOVERNANCE_*` | 配置工具循环上限、Schema 检索停止条件和 SQL 校验规则。地区访问策略见 [`rls_config.yaml`](src/DataQuery/rls_config.yaml)。 |
 | `DATAQUERY_CONVERSATIONS_DIR`、`DATAQUERY_QUERY_RESULTS_DIR` | 设置运行时文件目录，默认使用仓库根目录下的 `conversations/` 和 `query_results/`。 |
 | `EVAL_*`、`RAGAS_JUDGE_*` | 配置离线评测的数据集、连接、评审模型和输出目录。[SQL 评测](docs/zh/evaluation.md) · [Ragas 评测](docs/zh/ragas-evaluation.md) |
 
 统一启动器的监听地址和端口由命令行参数或当前进程的 `DATAQUERY_AGENT_HOST`、`DATAQUERY_AGENT_PORT`、`DATAQUERY_WEB_HOST`、`DATAQUERY_WEB_PORT` 决定。单独启动前端时，可通过 `--api-base` 或进程环境变量 `DATAQUERY_API_BASE` 指定后端地址。
+
+### 可选的独立意图小模型
+
+意图解析默认启用，负责识别查数或解释请求、提取业务条件，并判断是否需要澄清或续接原任务。模型名和地址均留空时，由主聊天模型解析。接入独立小模型后，意图解析由小模型处理，主 Agent 继续检索 Schema、生成和执行 SQL，并组织回答。
+
+仓库提供本地推理脚本，默认加载 `models/Qwen3-4B-Instruct-2507` 和 `models/intent-adapter-qwen3-4b-v2`。基础模型和 LoRA 适配器权重需自行准备。在装有项目依赖、PyTorch、Transformers、PEFT 和 bitsandbytes 的 CUDA 推理环境中，可从仓库根目录启动服务。[本地推理脚本](scripts/intent/my_intent_serve.py)
+
+```powershell
+python scripts/intent/my_intent_serve.py --port 8001
+```
+
+在 `.env` 中填写服务提供的模型名和地址，然后重启 DataQuery。以下值对应仓库的本地推理脚本。也可接入支持 Chat Completions JSON Schema 输出的 OpenAI 兼容服务，并按服务要求填写 `INTENT_LLM_API_KEY`。
+
+```dotenv
+INTENT_ANALYSIS_ENABLED=true
+INTENT_ANALYSIS_MODE=always
+INTENT_LLM_MODEL=querymind-intent-v2
+INTENT_LLM_BASE_URL=http://127.0.0.1:8001/v1
+INTENT_LLM_API_KEY=
+```
+
+`always` 对需要模型解析的普通消息使用意图模型。`on_demand` 可先用规则处理若干明确请求。解析超时或返回格式无效时，本轮继续走常规 Agent 流程。[意图解析与澄清说明](docs/zh/intent-clarification.md) · [训练与部署说明](docs/zh/intent-clarification.md#在远程-gpu-上训练和部署)
 
 ## 数据初始化
 
