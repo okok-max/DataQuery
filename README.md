@@ -1,251 +1,217 @@
-# DataQuery: Build SQL Agents for Real-World Business Databases
+# DataQuery
 
-DataQuery is an agent framework for building LLM-powered agents specialized in real-world Text2SQL Tasks with agentic retrieval capabilities and enterprise-grade security.
+DataQuery 是一个面向业务数据库的自然语言查询（Text-to-SQL）框架。用户可以在聊天界面用自然语言提出数据问题，Agent 会检索相关的表、字段和关联关系，据此生成 SQL，并在执行前检查查询权限和安全规则。查询结果可在界面中以表格、文字摘要或图表呈现。
 
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://python.org)
-[![README_zh](https://img.shields.io/badge/README-简体中文-0ea5e9.svg)](README_zh.md)
-[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+## 功能与边界
 
-https://github.com/user-attachments/assets/e87fc532-ef82-4765-96a7-e693924de5c7
+| **模块** | **当前支持** |
+| ------ | -------- |
+| 自然语言查数 | Agent 根据问题生成并执行 SQL，可结合工具返回的错误和结果修正查询。 |
+| 意图解析与澄清 | 识别查数和解释类请求，在缺少关键业务条件时追问，收到补充后继续原任务。 |
+| Schema 检索 | 检索表、字段和外键关系，支持混合、向量、图和关系扩展四种模式。 |
+| Schema 管理 | 支持初始化表结构、查看表和字段、检查描述完整度，以及用 AI 补充业务描述。 |
+| 业务知识 RAG | 混合检索指标口径、字段释义和 SQL 示例，将带来源和版本的片段提供给 Agent。 |
+| 会话与 Agent 记忆 | 保留多轮对话，可保存和搜索成功的工具用法，也支持保存文本记忆。 |
+| 会话内主题隔离 | 同一会话可用「换个话题」开启新主题，也可用「切回 #1」继续之前的主题。各主题分别保留对话历史、工具结果和待澄清事项。 |
+| 上下文压缩 | 模型输入达到设定阈值时，尝试将早期对话压缩为摘要，优先保留查询条件、已执行的 SQL 和结果文件引用，并保留本轮消息及工具调用结果。 |
+| SQL 治理与权限 | 支持按用户组控制工具访问，执行前检查 SQL，并按销售地区规则过滤受保护表。 |
+| 审计与监控 | PostgreSQL 记录工具执行审计事件，Prometheus 可通过 `/metrics` 抓取运行指标。 |
+| 离线评测 | 支持 SQL 正确性、预期行为检查，以及用 Ragas 评测业务知识检索和回答质量。 |
 
-<table>
-  <tr>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/figures/chat-ui/chat-panel.png" alt="chat-panel" width="240" />
-      <br /><sub>Chat panel</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/figures/chat-ui/schema-management.png" alt="schema-management" width="240" />
-      <br /><sub>Schema management</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/figures/chat-ui/user-query.png" alt="user-query" width="240" />
-      <br /><sub>User query</sub>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/figures/chat-ui/query-results.png" alt="query-results" width="240" />
-      <br /><sub>Query results</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/figures/chat-ui/summary.png" alt="summary" width="240" />
-      <br /><sub>Summary</sub>
-    </td>
-    <td align="center" valign="top" width="33%">
-      <img src="docs/figures/chat-ui/bar-chart.png" alt="bar-chart" width="240" />
-      <br /><sub>Data Visualization</sub>
-    </td>
-  </tr>
-</table>
+## 目录与架构
 
----
+### 主要目录
 
-## 🌟 Core Features
+```text
+.
+├── dataquery.py              # 命令行启动入口，支持后端、前端或同时启动
+├── my_agent.py               # 组装 Agent、注册工具并启动 FastAPI 后端
+├── webcomponent_demo.py      # 提供演示页面和静态资源
+├── pyproject.toml            # Python 项目信息、依赖和命令入口
+├── .env.example              # 环境变量配置模板
+├── src/
+│   ├── DataQuery/           # 后端 SDK 与运行时
+│   │   ├── core/            # Agent 循环、主题路由、工作流、治理和上下文管理
+│   │   ├── server/          # FastAPI 路由与聊天请求处理
+│   │   ├── tools/           # Schema 检索、SQL 执行和可视化工具
+│   │   ├── capabilities/    # SQL 执行、记忆和文件存储等接口
+│   │   ├── components/      # 后端返回的结构化界面组件模型
+│   │   ├── integrations/    # 模型、数据库、记忆和业务知识库的具体实现
+│   │   └── rls_config.yaml  # 行级访问规则与 SQL 检查配置
+│   └── evals/               # 评测数据集、RAG 评分和报告生成
+├── frontends/
+│   └── webcomponent/        # 聊天界面、查询结果组件和 Schema 管理页面
+├── knowledge_base/
+│   └── adventureworks/      # 业务口径、SQL 示例和知识索引输入
+├── scripts/
+│   ├── evaluation/          # SQL 与业务知识 RAG 评测入口
+│   ├── intent/              # 意图模型训练、部署和评测脚本
+│   └── knowledge/           # 业务知识切分、建索引和检索检查脚本
+├── tests/                    # 后端测试
+└── docs/                     # 中英文组件说明与部署文档
+```
 
-| Feature | Description |
-|---------|-------------|
-| **🗄️Multi-layer memory planes** | conversation storage, agent memory, and schema memory are independent, which keeps history, retrieval, and schema knowledge from bleeding into each other. |
-| **🎛️4 Schema Memory Search Modes** | hybrid / vector / graph / expand - 4 modes allow the agent choose suitable schema retrieval strategy for each query through agentic decision-making. |
-| **🧮Schema Management** | UI pages and commands make business database metadata easier to maintain, update, manually refine, and enrich with AI, keeping the agent grounded in real-world business data. |
-| **🔐SQL safety and RLS** | group-aware tool access and pre-execution SQL governance protect business databases with row-level security, injection detection, and query complexity controls. |
-| **🛠️Integration flexibility** | DataQuery works with OpenAI-compatible, Anthropic, and vLLM model backends, plus PostgreSQL, SQLite, and Neo4j-backed storage and data integrations. |
-| **🗒️Operational visibility** | metrics, audit logs, and evaluation tools make DataQuery runs easier to monitor, inspect, and reproduce. |
+### 运行架构
 
-When the loop runs, DataQuery can stream progress updates, schema results, SQL results, charts, cards, and follow-up actions back to the frontend instead of returning plain text only.
-
-
-## 🏗️ What is New in DataQuery compared to Vanna 2.0
-
-💡DataQuery is inspired by [Vanna's agent framework](https://github.com/vanna-ai/vanna) and adapts Vanna's webcomponents into a customized demo web experience.
-
-It builds on that foundation with differences in runtime structure, governance, memory, and business database integration compared to Vanna 2.0.
-
-- **Schema governance** - schema governance standardizes schema retrieval traces, tracks discovered database context, and surfaces lock / recap state as runtime notices while keeping the agent grounded in the right business schema.
-- **SQL governance** - SQL governance standardizes SQL writing patterns, feeds execution feedback into the next reasoning turn, and surfaces anchor / freeze / recap state as runtime notices to help the agent recover from SQL semantic false-negative traps.
-- **Two memory planes** - agent memory and schema memory serve different roles: agent memory captures reusable tool-use experience, while schema memory grounds SQL generation with Neo4j + Mem0 hybrid retrieval over database knowledge.
-- **Schema management** - schema management panel and deterministic slash commands serves as the supporting infrastructure for schema memory and schema retrieval tool, grounding the agent in real-world business databases before the normal LLM/tool loop begins.
-
-### 📝 Changelog
-<details>
-<summary> <b>🔥 2026-05-11</b> </summary>
-
-- Unified DataQuery's context assembly around a stable system prompt, message-side runtime notices, and tool-result metadata.
-- Moved dynamic schema lock, schema summary, SQL anchor / freeze / recap, and memory advisory content out of the system prompt path.
-- Kept schema_retrieve visibility on the request-time filter path instead of mutating the tool registry.
-- Reworked runtime notices so dynamic notices are appended at the tail, while short visible signals stay in the notice and finer-grained detail lives in metadata.
-- Aligned the detail-expression profile tags (`case_when`, `null_handling`, `comparison`, `distinct`) with the existing prompt guidance, and updated the prompt-chain / agent-loop / governance docs plus tests to validate tail-appended notices and metadata snapshots.
-- Added a structural rewrite lane for aggregation / rollup / multi-CTE SQL turns so local repair stays focused on window / join / filtering cases.
-- Added detail-family guardrails for `case_when`, `null_handling`, `comparison`, and `distinct` so projection-preserving turns stay conservative.
-- On the evaluation test set, SQL accuracy stayed in the 66%-72% range with no regression, and the input cache hit rate improved from 44.28% to 69.35%.
-</details>
-
-## 🔄 DataQuery's Agent Loop
-![DataQuery agent loop](docs/figures/components/agent-loop.png)
-
-## 🧠 How It Works
+演示版由 `my_agent.py` 组装后端。浏览器从 `webcomponent_demo.py` 加载演示页面和静态资源，聊天组件直接连接 FastAPI。Agent 调用模型和工具，FastAPI 将处理进度和结果返回给前端。
 
 ```mermaid
-sequenceDiagram
-    participant U as User
-    participant UI as DataQuery Chat UI
-    participant API as FastAPI Server
-    participant A as Agent
-    participant W as Workflows and Governance
-    participant T as Tool Registry
-    participant M as Memory and Storage
-
-    U->>UI: Ask a SQL question
-    UI->>API: POST /api/dataquery/v1/chat_sse
-    API->>A: Resolve RequestContext and User
-    A->>W: Try /init_schema or /schema_* first
-    alt Workflow handled
-        W-->>UI: Stream rich UI components
-    else Continue agent loop
-        A->>T: Validate and execute tools
-        T->>M: Read/write memory, schema knowledge, and history
-        T-->>A: Results, charts, and artifacts
-        A-->>UI: Stream response chunks
-    end
+flowchart TD
+    UI["浏览器 · DataQuery Web Component"] <-->|"SSE / WebSocket / 轮询"| API["FastAPI · 聊天与 Schema API"]
+    API <--> Agent["Agent · 工作流、上下文与工具调度"]
+    Agent <-->|"模型请求与响应"| LLM["OpenAI 兼容模型服务"]
+    Agent <--> Tools["工具注册与治理 · Schema 检索 / SQL / 图表"]
+    Agent <-->|"会话历史"| Files["本地会话文件"]
+    Agent --> Retrieval["Agent Memory / 业务知识 RAG"]
+    Tools -->|"执行 SQL"| PG["PostgreSQL · 业务数据库"]
+    Tools -->|"检索 Schema"| Schema["Schema Memory"]
+    Tools -->|"写入审计"| Audit["PostgreSQL · 审计日志"]
+    Schema --> Graph["Neo4j · 表、字段与外键关系"]
+    Schema --> Vector["pgvector · 向量索引"]
+    Retrieval --> Vector
 ```
 
-## Get Started
+## Agent 执行流程
 
-DataQuery provides a bundled demo agent for quickly trying its end-to-end capabilities, with the backend, demo frontend, memory, governance, and evaluation components already wired together.
-
-The sample agent is assembled like this:
-
-```python
-from DataQuery import (
-    Agent,
-    AgentConfig,
-    CompositeLlmContextEnhancer,
-    CompositeWorkflowHandler,
-    ExponentialBackoffStrategy,
-    Neo4jMem0SchemaManagementService,
-    Neo4jMem0SchemaMemory,
-    PrometheusObservabilityProvider,
-)
-from DataQuery.core.agent import build_schema_governance_stack, build_sql_governance_stack
-from DataQuery.core.enricher import SchemaRetrieveContextEnricher
-from DataQuery.integrations.agentmemory import Mem0AgentMemory, create_config_from_env
-from DataQuery.integrations.auditlogger import PostgresAuditLogger
-from DataQuery.integrations.llmservice import OpenAILlmService
-from DataQuery.integrations.local import FileSystemConversationStore
-from DataQuery.integrations.schemamemory import Mem0VectorConfig, Neo4jConfig
-from DataQuery.rls_registry import RLSToolRegistry
-
-schema_governance = build_schema_governance_stack()
-sql_governance = build_sql_governance_stack()
-
-agent = Agent(
-    llm_service=OpenAILlmService(...),
-    tool_registry=RLSToolRegistry(audit_logger=PostgresAuditLogger(...)),
-    user_resolver=...,
-    agent_memory=Mem0AgentMemory(config=create_config_from_env()),
-    conversation_store=FileSystemConversationStore(...),
-    config=AgentConfig(...),
-    workflow_handler=CompositeWorkflowHandler([...]),
-    schema_memory=Neo4jMem0SchemaMemory(
-        neo4j_config=Neo4jConfig.from_env(),
-        mem0_config=Mem0VectorConfig.from_env(),
-    ),
-    schema_management_service=Neo4jMem0SchemaManagementService(...),
-    hooks=[schema_governance.hook, sql_governance.hook],
-    llm_middlewares=[schema_governance.middleware, sql_governance.middleware],
-    llm_context_enhancer=CompositeLlmContextEnhancer([...]),
-    context_enrichers=[SchemaRetrieveContextEnricher(...)],
-    error_recovery_strategy=ExponentialBackoffStrategy(),
-    observability_provider=PrometheusObservabilityProvider(),
-)
+```mermaid
+flowchart TD
+    Start(["收到用户消息"]) --> Session["解析用户，加载或创建会话"]
+    Session --> Topic["处理主题切换，定位当前主题"]
+    Topic --> Workflow{"本轮能否由主题导航或内置命令直接处理？"}
+    Workflow -->|"能"| Shortcut["返回导航提示或命令结果"]
+    Workflow -->|"不能"| Intent["解析意图，判断是否续接待澄清任务"]
+    Intent --> Clarify{"是否需要补充关键条件？"}
+    Clarify -->|"需要"| Question["保存待澄清任务，返回追问"]
+    Clarify -->|"无需"| Context["组装当前主题历史、记忆和业务知识"]
+    Context --> Model["检查输入预算，按需压缩历史并请求模型"]
+    Model --> Decision{"模型是否请求调用工具？"}
+    Decision -->|"否"| Answer["返回最终回答"]
+    Decision -->|"是"| Tools["检查工具权限和参数，按规则校验并执行"]
+    Tools --> Feedback["将结果、错误或拒绝原因写回当前主题"]
+    Feedback --> Limit{"是否达到工具循环上限？"}
+    Limit -->|"否"| Context
+    Limit -->|"是"| Warning["停止循环并提示任务可能未完成"]
+    Shortcut --> End(["保存会话，结束本轮"])
+    Question --> End
+    Answer --> End
+    Warning --> End
 ```
 
-### Prerequisites
+查数时，模型可以先用 `schema_retrieve` 确认表、字段和关联关系，再用 `run_sql` 执行查询。Agent 会把工具结果和运行进度推送给前端，并把反馈交给模型，用于修正查询或生成回答。高置信度的解释类请求可以检索 Schema 和业务知识，SQL 执行会被拦截。[Agent 循环说明](docs/zh/components/agent-loop.md) · [意图解析与澄清续接](docs/zh/intent-clarification.md)
 
-- DataQuery Python SDK: see [0. DataQuery Python SDK](docs/en/support/prerequisite.md#dataquery-python-sdk).
-- PostgreSQL & PgVector: see [1. PostgreSQL & PgVector](docs/en/support/prerequisite.md#postgresql-pgvector).
-- AdventureWorks: see [2. AdventureWorks](docs/en/support/prerequisite.md#adventureworks).
-- Environment Variables Configuration: see [3. Environment Variables Configuration](docs/en/support/prerequisite.md#environment-variables-configuration).
+## 环境与端口
 
-The deployment guide also covers Neo4j, PostgreSQL audit logging, and the webcomponent build that the demo launcher needs.
+本地演示需要 Python 3.10 或更高版本、`uv`、Node.js 和 npm。前端锁定的 Vite 要求 Node.js 20.19+（20.x）或 22.12+。数据服务需要 PostgreSQL、pgvector 和 Neo4j，模型服务的地址和密钥在 `.env` 中配置。手工导入 AdventureWorks 示例数据时还需要 `psql` 和 Ruby。
 
-### Dependencies Installation
+| 服务 | 本地默认地址或端口 | 用途 |
+| --- | --- | --- |
+| FastAPI 后端 | `http://127.0.0.1:8000` | 聊天与 Schema API，健康检查路径为 `/health` |
+| 演示前端 | `http://127.0.0.1:8080` | 打开 DataQuery 聊天页面 |
+| PostgreSQL / pgvector | `localhost:5432` | 业务库 `adventureworks`、向量库 `mem0` 和审计库 `postgres` |
+| Neo4j | `bolt://localhost:7687` | Schema Memory 的表、字段和外键关系 |
 
-```bash
+后端源码默认绑定 `0.0.0.0`。演示入口将请求解析为管理员身份，下文的本地启动命令显式绑定到 `127.0.0.1`。
+
+## 首次启动
+
+1. 在仓库根目录安装依赖、构建前端，并准备本地配置文件。
+
+   ```powershell
+   uv sync
+   npm.cmd --prefix .\frontends\webcomponent ci
+   npm.cmd --prefix .\frontends\webcomponent run build
+   if (-not (Test-Path -LiteralPath '.env')) {
+       Copy-Item -LiteralPath '.env.example' -Destination '.env'
+   }
+   ```
+
+2. 按下方的[数据初始化](#数据初始化)准备 PostgreSQL 和 Neo4j，并根据[配置说明](#配置说明)填写 `.env` 中的数据库连接和模型凭据。
+3. 启动演示。启动器先等待后端 `/health` 返回成功，再启动前端并打开浏览器。
+
+   ```powershell
+   uv run dataquery demo --agent-host 127.0.0.1
+   ```
+
+4. 在聊天页面发送 `/init_schema`，同步完成后可用 `/schema_list` 检查。再试问「AdventureWorks 有多少笔销售订单？」并查看返回结果。也可在另一个 PowerShell 窗口检查 API 是否启动。
+
+   ```powershell
+   Invoke-RestMethod 'http://127.0.0.1:8000/health'
+   ```
+
+## 日常启动、停止与更新
+
+在仓库根目录运行。下面的后端和前端命令放在各自的 PowerShell 窗口，也可继续使用首次启动中的 `demo` 命令一起启动。
+
+```powershell
+# 只启动后端
+uv run dataquery agent-only --host 127.0.0.1 --port 8000
+
+# 只启动演示前端，连接已运行的后端
+uv run dataquery web-only --port 8080 --api-base http://127.0.0.1:8000
+```
+
+停止时，在启动服务的终端按 `Ctrl+C`。如果前后端分开启动，分别停止两个终端里的进程。修改 `.env` 或后端代码后重启服务。使用演示前端时，修改前端源码后重新构建并刷新浏览器。端口冲突时，`demo` 模式可用 `--agent-port` 和 `--web-port` 指定端口，分开启动时用各自的 `--port`，同时更新前端的 `--api-base`。
+
+同步远端代码前先用 `git status --short` 检查本地修改。确认工作区适合更新后，执行以下命令并重新启动。
+
+```powershell
+git pull --ff-only
 uv sync
-cd frontends/webcomponent
-npm install
-npm run build
+npm.cmd --prefix .\frontends\webcomponent ci
+npm.cmd --prefix .\frontends\webcomponent run build
 ```
 
-If you prefer editable installs, `pip install -e .` works as a fallback.
+## 配置说明
 
-### Use `dataquery` to start the project
+后端和知识库脚本读取仓库根目录的 `.env`。表中列出了演示运行和常用功能的配置。[配置模板](.env.example)
 
-```bash
-dataquery agent-only
-dataquery web-only
-dataquery demo
+| 配置项 | 作用 |
+| --- | --- |
+| `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` | 配置主聊天和 Schema 补全使用的模型服务。演示入口传入的模型名为 `deepseek-v4-flash`。连接 DeepSeek 官方服务时，地址填 `https://api.deepseek.com`。[DeepSeek API 文档](https://api-docs.deepseek.com/) |
+| `DATAQUERY_POSTGRES_*`、`DATAQUERY_AUDIT_POSTGRES_DATABASE` | 设置业务库连接与审计库名。审计库默认是 `postgres`，使用与业务库相同的主机、端口和账号。 |
+| `NEO4J_URI`、`NEO4J_USERNAME`、`NEO4J_PASSWORD`、`NEO4J_DATABASE` | 配置 Schema Memory 的图数据库。 |
+| `MEM0_*`、`MEM0_PGVECTOR_*`、`OPENAI_API_KEY` | 配置 Agent Memory 的模型、嵌入和向量存储。模板默认使用 OpenAI 模型与嵌入。 |
+| `EMBEDDING_*`、`LLM_*`、`PGVECTOR_*` | 配置 Schema Memory 的向量层。使用自定义嵌入服务时，填写服务地址、密钥和实际向量维度。 |
+| `BUSINESS_KNOWLEDGE_*` | 配置业务知识 RAG 开关、检索参数和索引。可用 `BUSINESS_KNOWLEDGE_EMBEDDING_*` 单独配置其嵌入服务。 |
+| `INTENT_ANALYSIS_ENABLED`、`INTENT_ANALYSIS_MODE`、`INTENT_LLM_*` | 意图解析默认启用，支持 `always` 和 `on_demand`。接入独立意图模型时同时填写 `INTENT_LLM_MODEL` 和 `INTENT_LLM_BASE_URL`。 |
+| `DATAQUERY_CONTEXT_WINDOW_TOKENS`、`DATAQUERY_RESERVED_OUTPUT_TOKENS`、`DATAQUERY_CONTEXT_BUDGET_TRIGGER_RATIO` | 配置模型上下文窗口、预留输出量和压缩触发比例。默认比例为 `0.9`。 |
+| `MAX_TOOL_ITERATIONS`、`SCHEMA_GOVERNANCE_*`、`SQL_GOVERNANCE_*` | 配置工具循环上限、Schema 检索停止条件和 SQL 校验规则。地区访问策略见 [`rls_config.yaml`](src/DataQuery/rls_config.yaml)。 |
+| `DATAQUERY_CONVERSATIONS_DIR`、`DATAQUERY_QUERY_RESULTS_DIR` | 设置运行时文件目录，默认使用仓库根目录下的 `conversations/` 和 `query_results/`。 |
+| `EVAL_*`、`RAGAS_JUDGE_*` | 配置离线评测的数据集、连接、评审模型和输出目录。[SQL 评测](docs/zh/evaluation.md) · [Ragas 评测](docs/zh/ragas-evaluation.md) |
+
+统一启动器的监听地址和端口由命令行参数或当前进程的 `DATAQUERY_AGENT_HOST`、`DATAQUERY_AGENT_PORT`、`DATAQUERY_WEB_HOST`、`DATAQUERY_WEB_PORT` 决定。单独启动前端时，可通过 `--api-base` 或进程环境变量 `DATAQUERY_API_BASE` 指定后端地址。
+
+## 数据初始化
+
+### 准备业务库、向量库和 Neo4j
+
+安装并启动 PostgreSQL 和 Neo4j，再安装与 PostgreSQL 主版本匹配的 pgvector。下面以本地服务和 `postgres` 初始化账号为例。若 `mem0` 已存在，直接启用 `vector` 扩展。将 Neo4j 的 Bolt 地址和登录信息写入 `.env`。[PostgreSQL Windows 安装包](https://www.postgresql.org/download/windows/) · [pgvector 安装说明](https://github.com/pgvector/pgvector) · [Neo4j 安装说明](https://neo4j.com/docs/operations-manual/current/installation/)
+
+```powershell
+createdb -h 127.0.0.1 -U postgres mem0
+psql -h 127.0.0.1 -U postgres -d mem0 -c 'CREATE EXTENSION IF NOT EXISTS vector;'
 ```
 
-- `agent-only`: start the backend agent only.
-- `web-only`: start the demo frontend only.
-- `demo`: start both services and open the demo page automatically.
+如需从零导入 AdventureWorks，下载 PostgreSQL 转换脚本和微软的 OLTP 数据压缩包。将解压出的 CSV 放到 `update_csvs.rb` 和 `install.sql` 所在目录，在该目录运行以下命令。若已有导入好的业务库，设置 `DATAQUERY_POSTGRES_DATABASE` 指向其实际库名即可。[AdventureWorks PostgreSQL 转换工具](https://github.com/lorint/AdventureWorks-for-Postgres) · [微软 OLTP 数据压缩包](https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks-oltp-install-script.zip)
 
-The same modes are exposed through the `dataquery` console script and the repository root `dataquery.py` wrapper.
-
-### Direct Launch
-
-```bash
-python my_agent.py
-python webcomponent_demo.py --api-base http://127.0.0.1:8000
+```powershell
+ruby update_csvs.rb
+createdb -h 127.0.0.1 -U postgres adventureworks
+psql -h 127.0.0.1 -U postgres -d adventureworks -v ON_ERROR_STOP=1 -f install.sql
+psql -h 127.0.0.1 -U postgres -d adventureworks -c '\dt sales.*'
 ```
 
-### Web Component
+示例后端从 `person`、`humanresources`、`production`、`purchasing`、`sales` 五个 Schema 提取元数据。运行账号需要能读取这些 Schema 下的表，并能在配置的审计库中创建和写入 `public.audit_events`。如果向量存储使用其他数据库，也要在对应数据库启用 `vector` 扩展。
 
-```html
-<script type="module" src="./frontends/webcomponent/dist/dataquery-components.js"></script>
-<dataquery-chat
-  api-base="http://localhost:8000"
-  title="DataQuery Chat">
-</dataquery-chat>
+### 同步 Schema Memory
+
+启动后在聊天框发送 `/init_schema`，将 PostgreSQL 的表、字段和关系同步到 Neo4j 和向量存储。普通同步会跳过已存在的表，可继续未完成的初始化。用 `/schema_list` 查看同步结果。`/init_schema force` 会先清空已有 Schema Memory 再重建，包括已补充的 Schema 描述，适用于需要完整重建的情况。
+
+### 建立业务知识索引（可选）
+
+配置知识库使用的 PostgreSQL 和嵌入服务后，在仓库根目录运行以下命令。`index` 默认读取 `knowledge_base/adventureworks/rag_documents.jsonl` 并写入向量和关键词索引，`status` 可检查索引状态。更新知识资料后可重新执行 `index`。可通过 `BUSINESS_KNOWLEDGE_ENABLED=false` 关闭聊天时的业务知识检索。[业务知识 RAG 使用说明](knowledge_base/adventureworks/RAG_USAGE.md)
+
+```powershell
+uv run python scripts/knowledge/my_knowledge.py index
+uv run python scripts/knowledge/my_knowledge.py status
 ```
-
-Use this from any page that can load the built bundle. The component talks to `POST /api/dataquery/v1/chat_sse`, `POST /api/dataquery/v1/chat_poll`, and `WS /api/dataquery/v1/chat_websocket`.
-
-## Full Documentation
-
-The handbook expands the README into components, advanced-features, use-case, and support pages.
-
-- English: [docs/en/dataquery.md](docs/en/dataquery.md)
-- 中文: [docs/zh/dataquery.md](docs/zh/dataquery.md)
-
-## 👉 Ongoing and Future Actions
-
-### Ongoing
-
-1. Iterate on the AdventureWorks micro-benchmark by analyzing tool-call chains, prompt injection patterns, and common SQL failure modes.
-
-<figure>
-  <img src="docs/figures/use-cases/eval-driven%20iterations.png" alt="Eval-driven iterations" />
-  <figcaption>Eval-driven iterations: use benchmark feedback to refine prompts, governance, and SQL recovery behavior.</figcaption>
-</figure>
-
-2. Evaluate DataQuery against BIRD-SQL to measure text-to-SQL capability.
-
-
-### Future Actions
-
-1. Explore Agentic RL on top of DataQuery.
-2. Improve schema retrieval query rewriting so complex user questions can be split into multiple schema-retrieve calls, reducing the chance that multi-table or multi-field descriptions get compressed into a single query and fall into a retrieval dead-end.
-3. Explore alternative schema retrieval / indexing architectures, including PageIndex-style reasoning-first, vector-light or vector-free RAG approaches and stronger multi-hop schema retrieval over the business schema graph.
-4. Add business-level scoping options, such as manual business-domain selection, to narrow the schema-retrieve search space before retrieval starts.
-5. Keep tightening the agent with evaluation results and governance feedback.
-
-<a id="license"></a>
-
-## License
-
-DataQuery is released under the MIT License. See [LICENSE](LICENSE).
-
-This project is developed for personal learning and research purposes. Special thanks to [Vanna](https://github.com/vanna-ai/vanna) for being an important reference point and source of inspiration for this work.
