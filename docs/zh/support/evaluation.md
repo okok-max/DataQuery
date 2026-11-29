@@ -14,7 +14,7 @@
 - `src/DataQuery/core/evaluation/evaluators.py`
 - `src/DataQuery/core/evaluation/outcome.py`
 - `src/DataQuery/core/evaluation/report.py`
-- `my_evaluation.py`
+- `scripts/evaluation/my_evaluation.py`
 - `src/evals/resume_store.py`
 - `src/evals/reporting.py`
 - 真实的 `run.log`、`checkpoint.json`、`results.jsonl` 和
@@ -515,7 +515,7 @@ run store 支持按 checkpoint 恢复：
 - [`src/DataQuery/core/evaluation/evaluators.py`](../../../src/DataQuery/core/evaluation/evaluators.py)
 - [`src/DataQuery/core/evaluation/outcome.py`](../../../src/DataQuery/core/evaluation/outcome.py)
 - [`src/DataQuery/core/evaluation/report.py`](../../../src/DataQuery/core/evaluation/report.py)
-- [`my_evaluation.py`](../../../my_evaluation.py)
+- [`scripts/evaluation/my_evaluation.py`](../../../scripts/evaluation/my_evaluation.py)
 - [`src/evals/resume_store.py`](../../../src/evals/resume_store.py)
 - [`src/evals/reporting.py`](../../../src/evals/reporting.py)
 - [`src/evals/resume_points/20260430_023016_f36173c6/run.log`](../../../src/evals/resume_points/20260430_023016_f36173c6/run.log)

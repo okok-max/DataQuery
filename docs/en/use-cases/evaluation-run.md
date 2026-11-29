@@ -45,7 +45,7 @@ contains 50 test cases. `sql_126` asks for a query that sorts
 The diagram below turns one real benchmark run into a concrete end-to-end
 loop. The facts come from `src/DataQuery/core/evaluation/base.py`,
 `dataset.py`, `validation.py`, `runtime.py`, `runner.py`, `evaluators.py`,
-`outcome.py`, `report.py`, `my_evaluation.py`,
+`outcome.py`, `report.py`, `scripts/evaluation/my_evaluation.py`,
 `src/evals/resume_store.py`, `src/evals/reporting.py`, the real `run.log`,
 and `results.jsonl`.
 
@@ -239,7 +239,7 @@ An evaluation run is not a single scorer. It is a full data pipeline:
 - [`src/DataQuery/core/evaluation/evaluators.py`](../../../src/DataQuery/core/evaluation/evaluators.py)
 - [`src/DataQuery/core/evaluation/outcome.py`](../../../src/DataQuery/core/evaluation/outcome.py)
 - [`src/DataQuery/core/evaluation/report.py`](../../../src/DataQuery/core/evaluation/report.py)
-- [`my_evaluation.py`](../../../my_evaluation.py)
+- [`scripts/evaluation/my_evaluation.py`](../../../scripts/evaluation/my_evaluation.py)
 - [`src/evals/resume_store.py`](../../../src/evals/resume_store.py)
 - [`src/evals/reporting.py`](../../../src/evals/reporting.py)
 - [`src/evals/datasets/expansion.yaml`](../../../src/evals/datasets/expansion.yaml)

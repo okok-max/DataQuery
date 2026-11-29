@@ -1,6 +1,6 @@
 # 使用 Ragas 评测业务知识 RAG
 
-入口为项目根目录的 `my_rag_evaluation.py`。采集与评分分开运行，不会给正常聊天增加评测调用。
+入口为 `scripts/evaluation/my_rag_evaluation.py`。采集与评分分开运行，不会给正常聊天增加评测调用。
 
 ## 环境
 
@@ -14,7 +14,7 @@
 cd E:\QueryMind-main
 uv venv --python E:\Anaconda\python.exe .venv-ragas
 uv pip install --python .venv-ragas\Scripts\python.exe -r requirements-ragas.lock.txt
-.\.venv-ragas\Scripts\python.exe -X utf8 my_rag_evaluation.py doctor
+.\.venv-ragas\Scripts\python.exe -X utf8 scripts/evaluation/my_rag_evaluation.py doctor
 ```
 
 已有环境不用重复创建。lock 文件记录本次验证的完整版本；requirements-ragas.txt 描述直接依赖与兼容范围。
@@ -24,7 +24,7 @@ doctor 只检查 API 导入和密钥是否配置，不调用模型。
 ## 1. 仅检查检索，不调用聊天模型
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 my_rag_evaluation.py retrieve --output eval_output\rag_demo\retrieval\samples.jsonl
+.\.venv\Scripts\python.exe -X utf8 scripts/evaluation/my_rag_evaluation.py retrieve --output eval_output\rag_demo\retrieval\samples.jsonl
 ```
 
 默认使用 `src/evals/datasets/rag_business_smoke.jsonl`：6 条业务问题和 1 条普通用户无权限检查。
@@ -38,7 +38,7 @@ doctor 只检查 API 导入和密钥是否配置，不调用模型。
 ## 2. 采集真实 Agent 回答
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 my_rag_evaluation.py collect --provider deepseek --limit 1 --output eval_output\rag_demo\agent\samples.jsonl
+.\.venv\Scripts\python.exe -X utf8 scripts/evaluation/my_rag_evaluation.py collect --provider deepseek --limit 1 --output eval_output\rag_demo\agent\samples.jsonl
 ```
 
 去掉 `--limit 1` 可运行整份数据。`--dataset` 可指定自己的 JSONL，`--timeout` 控制每题最长时间，默认 600 秒。
@@ -60,7 +60,7 @@ SchemaMemory 复用已有内容，不做 schema 全量重建。该独立评测�
 ## 3. 对采集文件执行 Ragas 评分
 
 ```powershell
-.\.venv-ragas\Scripts\python.exe -X utf8 my_rag_evaluation.py score --input eval_output\rag_demo\agent\samples.jsonl --output-dir eval_output\rag_demo\scores
+.\.venv-ragas\Scripts\python.exe -X utf8 scripts/evaluation/my_rag_evaluation.py score --input eval_output\rag_demo\agent\samples.jsonl --output-dir eval_output\rag_demo\scores
 ```
 
 默认指标：
@@ -75,7 +75,7 @@ SchemaMemory 复用已有内容，不做 schema 全量重建。该独立评测�
 只评分检索可以使用：
 
 ```powershell
-.\.venv-ragas\Scripts\python.exe -X utf8 my_rag_evaluation.py score --input eval_output\rag_demo\retrieval\samples.jsonl --metrics context_precision context_recall --output-dir eval_output\rag_demo\retrieval_scores
+.\.venv-ragas\Scripts\python.exe -X utf8 scripts/evaluation/my_rag_evaluation.py score --input eval_output\rag_demo\retrieval\samples.jsonl --metrics context_precision context_recall --output-dir eval_output\rag_demo\retrieval_scores
 ```
 
 `--metrics retrieval` 只输出本地编号/空结果检查，不调用评审模型。
@@ -117,7 +117,7 @@ answer_relevancy 复用 BUSINESS_KNOWLEDGE_EMBEDDING_* / EMBEDDING_* 中的 BGE 
 例如，先审核开发集，再只跑检索：
 
 ```powershell
-.\.venv\Scripts\python.exe -X utf8 my_rag_evaluation.py retrieve --dataset src\evals\datasets\rag_business_dev.jsonl --output eval_output\rag_dev_v1\retrieval\samples.jsonl
+.\.venv\Scripts\python.exe -X utf8 scripts/evaluation/my_rag_evaluation.py retrieve --dataset src\evals\datasets\rag_business_dev.jsonl --output eval_output\rag_dev_v1\retrieval\samples.jsonl
 ```
 
 需要生成回答时，将 `retrieve` 改为 `collect --provider deepseek`，并换用新的输出路径，再按上文 `score` 命令评分。最终验证时换用 validation 数据集和独立输出目录。运行器允许未审核草稿用于调试，不会自动把它们升级为正式评测题；评分前应确认审核状态并保留原始样本。

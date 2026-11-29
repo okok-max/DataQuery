@@ -65,8 +65,8 @@ INTENT_LLM_API_KEY=
 续接样本应在历史助手消息中保存 `metadata.message_type=clarification` 和 `metadata.resolved_user_message`。转换程序按线上规则恢复 `pending_task`，再导出带 `prompt` 和 `completion` 的对话格式。`intent_pilot.jsonl` 留作评测。
 
 ```powershell
-python my_intent_sft.py src/evals/datasets/intent_train_raw.jsonl
-python my_intent_sft.py src/evals/datasets/intent_train_raw.jsonl --output src/evals/datasets/intent_train_sft.jsonl
+python scripts/intent/my_intent_sft.py src/evals/datasets/intent_train_raw.jsonl
+python scripts/intent/my_intent_sft.py src/evals/datasets/intent_train_raw.jsonl --output src/evals/datasets/intent_train_sft.jsonl
 ```
 
 第一条命令只校验。第二条在全部记录通过后创建新文件。校验失败时会报告行号。
@@ -75,7 +75,7 @@ python my_intent_sft.py src/evals/datasets/intent_train_raw.jsonl --output src/e
 
 以下流程以 Linux、单张支持 CUDA 的 NVIDIA GPU 和 `Qwen/Qwen2.5-1.5B-Instruct` 为例。训练和推理分开使用 Python 环境。服务器的 GPU 驱动和 PyTorch 应支持同一 CUDA 环境。先用未微调模型和当前 DeepSeek 跑同一份 pilot 作为基线，再决定微调。参考 [Qwen 模型卡](https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct)、[PyTorch 安装说明](https://pytorch.org/get-started/locally/) 和 [vLLM GPU 安装说明](https://docs.vllm.ai/en/stable/getting_started/installation/gpu/)。
 
-**训练。** 把 `my_intent_train.py` 和已转换的 `intent_train_sft.jsonl` 放到服务器。可选的 `--eval` 读取独立的、同格式的开发集。30 条 pilot 仍用于后续意图行为评测。使用服务器的 CUDA PyTorch 环境，安装训练依赖后先试跑几步。
+把仓库里的 `scripts/intent/my_intent_train.py` 和已转换的 `intent_train_sft.jsonl` 复制到服务器的同一目录，再从该目录执行下面的命令。可选的 `--eval` 读取独立的、同格式的开发集。30 条 pilot 仍用于后续意图行为评测。使用服务器的 CUDA PyTorch 环境，安装训练依赖后先试跑几步。
 
 ```bash
 python3 -m venv --system-site-packages .venv-intent-train
@@ -126,6 +126,6 @@ INTENT_LLM_BASE_URL=http://127.0.0.1:8001/v1
 
 检查消息保存后重载、同一会话补充、连续澄清、换话题、用户隔离、前端流格式、解析失败回退和解释类 SQL 阻止。
 
-业务评测继续使用 `my_evaluation.py` 或 `my_rag_evaluation.py`。对原本要求必须执行 `run_sql` 的题，澄清仍可能被判为失败；题目缺少关键条件时应修正题目或另建澄清预期，不应仅为了提分跳过 SQL 检查。
+业务评测继续使用 `scripts/evaluation/my_evaluation.py` 或 `scripts/evaluation/my_rag_evaluation.py`。对原本要求必须执行 `run_sql` 的题，澄清仍可能被判为失败；题目缺少关键条件时应修正题目或另建澄清预期，不应仅为了提分跳过 SQL 检查。
 
 评测时分别观察 SQL 结果、澄清是否必要、补充后任务是否正确恢复，以及新增的解析耗时。普通单题评测不模拟用户后续回答；多轮续接由专门回归用例覆盖。

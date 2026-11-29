@@ -39,7 +39,7 @@
 下面这张图把一次真实评测运行串成闭环。事实源来自
 `src/DataQuery/core/evaluation/base.py`、`dataset.py`、`validation.py`、
 `runtime.py`、`runner.py`、`evaluators.py`、`outcome.py`、`report.py`、
-`my_evaluation.py`、`src/evals/resume_store.py`、`src/evals/reporting.py`、
+`scripts/evaluation/my_evaluation.py`、`src/evals/resume_store.py`、`src/evals/reporting.py`、
 `run.log` 和 `results.jsonl`。
 
 ```text
@@ -230,7 +230,7 @@
 - [`src/DataQuery/core/evaluation/evaluators.py`](../../../src/DataQuery/core/evaluation/evaluators.py)
 - [`src/DataQuery/core/evaluation/outcome.py`](../../../src/DataQuery/core/evaluation/outcome.py)
 - [`src/DataQuery/core/evaluation/report.py`](../../../src/DataQuery/core/evaluation/report.py)
-- [`my_evaluation.py`](../../../my_evaluation.py)
+- [`scripts/evaluation/my_evaluation.py`](../../../scripts/evaluation/my_evaluation.py)
 - [`src/evals/resume_store.py`](../../../src/evals/resume_store.py)
 - [`src/evals/reporting.py`](../../../src/evals/reporting.py)
 - [`src/evals/datasets/expansion.yaml`](../../../src/evals/datasets/expansion.yaml)

@@ -4,7 +4,7 @@
 
 DataQuery 的 evaluation 模块用于评估 SQL Agent 在多步推理、工具调用和 Schema Memory 检索增强下的表现。当前实现分成两层：
 
-- 入口脚本：[`my_evaluation.py`](../../my_evaluation.py) 和独立报告脚本 [`src/evals/generate_report.py`](../../src/evals/generate_report.py)
+- 入口脚本：[`scripts/evaluation/my_evaluation.py`](../../scripts/evaluation/my_evaluation.py) 和独立报告脚本 [`src/evals/generate_report.py`](../../src/evals/generate_report.py)
 - 核心评估库：[`src/DataQuery/core/evaluation/`](../../src/DataQuery/core/evaluation/)
 
 这套链路关注的是：
@@ -385,7 +385,7 @@ checkpoint 里会记录当前的 evaluator 组合，所以双 evaluator 模式�
 <details open>
 <summary>相关源码文件</summary>
 
-- [`my_evaluation.py`](../../my_evaluation.py) - 兼容入口脚本，转发到 `DataQuery.evaluation_cli`
+- [`scripts/evaluation/my_evaluation.py`](../../scripts/evaluation/my_evaluation.py) - 兼容入口脚本，转发到 `DataQuery.evaluation_cli`
 - [`src/DataQuery/evaluation_cli.py`](../../src/DataQuery/evaluation_cli.py) - 评估入口实现、resume 校验、双 evaluator / 单 evaluator 编排
 - [`src/evals/generate_report.py`](../../src/evals/generate_report.py) - 独立报告生成脚本
 - [`src/evals/bootstrap.py`](../../src/evals/bootstrap.py) - 环境变量加载、LLM 构建、runtime 构建、日志与进度条

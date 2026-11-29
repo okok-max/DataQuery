@@ -20,20 +20,20 @@
 cd E:\QueryMind-main
 
 # 只切分，不访问模型和数据库
-.\.venv\Scripts\python.exe -X utf8 my_knowledge.py chunk
+.\.venv\Scripts\python.exe -X utf8 scripts/knowledge/my_knowledge.py chunk
 
 # 切分、向量化并更新独立业务表
-.\.venv\Scripts\python.exe -X utf8 my_knowledge.py index
+.\.venv\Scripts\python.exe -X utf8 scripts/knowledge/my_knowledge.py index
 
 # 查询实际索引数量与维度
-.\.venv\Scripts\python.exe -X utf8 my_knowledge.py status
+.\.venv\Scripts\python.exe -X utf8 scripts/knowledge/my_knowledge.py status
 
 # 已有向量库升级：增加并回填关键词索引，不调用嵌入接口
-.\.venv\Scripts\python.exe -X utf8 my_knowledge.py migrate
+.\.venv\Scripts\python.exe -X utf8 scripts/knowledge/my_knowledge.py migrate
 
 # 模拟 admin 权限检索，返回来源和片段
-.\.venv\Scripts\python.exe -X utf8 my_knowledge.py search "订单销售额和应收总额有什么区别" --groups admin
-.\.venv\Scripts\python.exe -X utf8 my_knowledge.py search "SalesYTD 是实时销售额吗" --groups admin
+.\.venv\Scripts\python.exe -X utf8 scripts/knowledge/my_knowledge.py search "订单销售额和应收总额有什么区别" --groups admin
+.\.venv\Scripts\python.exe -X utf8 scripts/knowledge/my_knowledge.py search "SalesYTD 是实时销售额吗" --groups admin
 ```
 
 更新原始资料后，先同步更新 `rag_documents.jsonl`，再运行 index。该命令不会从 Markdown 自动重建原始 JSONL。

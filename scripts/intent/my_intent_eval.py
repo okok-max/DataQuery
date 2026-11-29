@@ -11,9 +11,11 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-ROOT = Path(__file__).resolve().parent
-REPO_INTENT = ROOT / 'src/DataQuery/core/agent/intent.py'
-INTENT_FILE = REPO_INTENT if REPO_INTENT.is_file() else ROOT / 'intent.py'
+SCRIPT_DIR = Path(__file__).resolve().parent
+REPO_ROOT = SCRIPT_DIR.parent.parent
+REPO_INTENT = REPO_ROOT / 'src/DataQuery/core/agent/intent.py'
+INTENT_FILE = REPO_INTENT if REPO_INTENT.is_file() else SCRIPT_DIR / 'intent.py'
+ROOT = REPO_ROOT if INTENT_FILE == REPO_INTENT else SCRIPT_DIR
 if not INTENT_FILE.is_file():
     raise SystemExit('Copy src/DataQuery/core/agent/intent.py next to my_intent_eval.py.')
 sys.path.insert(0, str(INTENT_FILE.parent))

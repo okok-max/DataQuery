@@ -15,7 +15,7 @@ The facts below are grounded in:
 - `src/DataQuery/core/evaluation/evaluators.py`
 - `src/DataQuery/core/evaluation/outcome.py`
 - `src/DataQuery/core/evaluation/report.py`
-- `my_evaluation.py`
+- `scripts/evaluation/my_evaluation.py`
 - `src/evals/resume_store.py`
 - `src/evals/reporting.py`
 - the real `run.log`, `checkpoint.json`, `results.jsonl`, and
@@ -473,7 +473,7 @@ The anchored checkpoint confirms that the run completed all 50 test cases.
 - [`src/DataQuery/core/evaluation/evaluators.py`](../../../src/DataQuery/core/evaluation/evaluators.py)
 - [`src/DataQuery/core/evaluation/outcome.py`](../../../src/DataQuery/core/evaluation/outcome.py)
 - [`src/DataQuery/core/evaluation/report.py`](../../../src/DataQuery/core/evaluation/report.py)
-- [`my_evaluation.py`](../../../my_evaluation.py)
+- [`scripts/evaluation/my_evaluation.py`](../../../scripts/evaluation/my_evaluation.py)
 - [`src/evals/resume_store.py`](../../../src/evals/resume_store.py)
 - [`src/evals/reporting.py`](../../../src/evals/reporting.py)
 - [`src/evals/resume_points/20260430_023016_f36173c6/run.log`](../../../src/evals/resume_points/20260430_023016_f36173c6/run.log)
