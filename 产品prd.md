@@ -85,29 +85,6 @@ DataQuery 以聊天工作台为主入口。用户在同一页面完成提问、�
 
 页面参考见 [聊天工作台](frontends/webcomponent/demo.html)、[查询结果面板](frontends/webcomponent/src/components/dataframe-renderer.ts) 和 [Schema 管理弹窗](frontends/webcomponent/src/components/dataquery-chat.ts#L1988)。
 
-### 决策流程
-
-```mermaid
-flowchart TD
-    Input["用户提交问题"] --> Intent{"本轮需要查数据吗？"}
-    Intent -->|"仅解释口径"| Explain["回答定义，并注明可用的已审核来源"]
-    Intent -->|"需要查数"| Supported{"所求指标是否明确超出试点范围？"}
-    Supported -->|"是"| Options["说明可查指标，等待用户改问"]
-    Supported -->|"否"| Ready{"关键条件已明确，或有已审核默认值？"}
-    Ready -->|"还需补充"| Clarify["说明缺少的条件，等待用户补充"]
-    Clarify --> Reply["在当前任务中合并补充条件"]
-    Reply --> Ready
-    Ready -->|"可以查询"| Access{"允许在指定范围内查询？"}
-    Access -->|"无权限"| Denied["提示权限不足"]
-    Access -->|"有权限"| Run["执行授权范围内的只读查询"]
-    Run --> Outcome{"查询结果"}
-    Outcome -->|"有数据"| Results["显示表格和口径摘要"]
-    Outcome -->|"无匹配"| Empty["显示查询范围和无匹配提示"]
-    Outcome -->|"未覆盖该期间"| Coverage["说明数据覆盖范围，提示调整时间"]
-    Outcome -->|"失败或超时"| Retry["提示失败，保留原问题以便重试"]
-```
-
-用户说「全部地区」时，以当前账号的授权地区作为查询范围。用户明确指定无权访问的地区时，提示权限不足。 [意图解析与澄清规则](docs/zh/intent-clarification.md)
 
 ### 交易流程
 
